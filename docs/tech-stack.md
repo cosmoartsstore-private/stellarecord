@@ -11,12 +11,13 @@
 | Audience           | 開発環境、依存、検証、配布を管理する人                                                                                                                                              |
 | Authority          | package.json/package-lock.json、Cargo.toml/Cargo.lock、src-tauri/Cargo.toml、rust-toolchain.toml、src-tauri/tauri.conf.json/windows、.github/workflows/ci.yml、Vite/lint/format設定 |
 | Related documents  | [README](../README.md)、[Specification](spec.md)、[Architecture](architecture.md)、[Database Schema](database.md)、[Operation Preview](manual.html)                                 |
-| Source review date | 2026-10-23（sourceとの静的照合日。実行試験日ではない）                                                                                                                              |
+| Source review date | 2026-10-31（sourceとの静的照合日。実行試験日ではない）                                                                                                                              |
 
 ## Table of Contents
 
 - [Stack Reference](#stack-reference)
 - [Runtime Decisions](#runtime-decisions)
+- [Message Resources and Constants](#message-resources-and-constants)
 - [Build and Packaging Contract](#build-and-packaging-contract)
 - [Verification Commands and CI](#verification-commands-and-ci)
 - [Installation Lifecycle](#installation-lifecycle)
@@ -226,6 +227,12 @@ Rust native browser/startup検証は`node src/test/native-ipc/build-probe.ts`を
 | Sentry / Telemetry       | 通常動作は外部送信を行わず、月次のローカルログを保存する  |
 | tracing / log crate      | RustのWARN/ERRORを月次ファイルへappendする                |
 | i18next                  | 製品UIは日本語を使用する                                  |
+
+## Message Resources and Constants
+
+Frontendの`src/messages/messages.ja.properties`は`getMsg`から参照し、変数を`{name}`、波括弧そのものを`{{` / `}}`で記述する。Rustの`src-tauri/messages/messages.ja.properties`は`build/messages.rs`がliteral macroへ変換し、`format!`の書式と引数をcompilerが検査する。双方ともUTF-8で保存し、改行は`\n`で表す。resource読込み前の診断、運用log、SQL・IPC・保存keyは画面文言と区別する。
+
+共有の識別子・容量・単位・設定keyはFrontendの`src/shared/constants.ts`とRustの`src-tauri/src/constants.rs`を参照する。表示側と保存側に同じ契約がある場合は双方を照合する。文言変更時は呼出元のplaceholder引数と関連testを確認し、Frontend build/testとRust testを実行する。
 
 ## Build and Packaging Contract
 

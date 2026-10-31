@@ -242,8 +242,8 @@ fn fingerprint_log_content(log_path: &Path, cancel_status: &AtomicBool) -> Resul
 
 /// DB に記録された指紋と現在のログ本文が一致するか確認する。
 ///
-/// 旧版 DB には指紋行が存在しないため、その場合は `false` として一度だけ安全に
-/// 再構築し、現在内容に対応する指紋を登録する。
+/// 指紋が未登録、本文・サイズ・parser版が不一致、対応するセッションがない場合は
+/// `false` を返す。呼出元はファイル単位savepoint内で再解析し、指紋を更新する。
 fn imported_content_is_current(conn: &Connection, filename: &str, fingerprint: &LogFingerprint) -> Result<bool> {
     conn.query_row(
         "SELECT EXISTS(

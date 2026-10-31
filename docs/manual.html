@@ -47,7 +47,7 @@
   --modal-overlay-bg:rgb(15 23 42/38%);--modal-bg:#fff;--modal-shadow:0 24px 60px rgb(15 23 42/16%);--modal-border:#e5e7eb;
   --archive-file-bg:#fff;--archive-file-selected-bg:rgb(79 110 245/6%);--file-checkbox-border:rgb(79 110 245/30%);--file-list-bg:#f7f9fd;--file-scrollbar-thumb:rgb(79 110 245/50%);--file-item-border:#e5e7eb;
   --terminal-bg:#0f172a;--terminal-border:rgb(148 163 184/18%);--terminal-body:#f8fafc;
-  --terminal-world:#60a5fa;--terminal-notification:#facc15;--terminal-player-join:#4ade80;--terminal-player-left:#f87171;--terminal-warning:#fb923c;--terminal-error:#ef4444;--terminal-debug:#94a3b8;--terminal-debug-system:#7b93f8;
+  --terminal-world:#60a5fa;--terminal-notification:#facc15;--terminal-player-join:#4ade80;--terminal-player-left:#f87171;--terminal-warning:#fb923c;--terminal-error:#ef4444;--terminal-debug:#94a3b8;
   --terminal-highlight-bg:rgb(79 110 245/20%);--terminal-highlight-text:#fff;--terminal-highlight-border:rgb(123 147 248/20%);--terminal-scrollbar-thumb:rgb(148 163 184/55%);
 }
 /* ── テーマ: ダーク ── */
@@ -72,7 +72,7 @@
   --modal-overlay-bg:rgb(0 0 0/55%);--modal-bg:#0f172a;--modal-shadow:0 24px 60px rgb(0 0 0/50%);--modal-border:#1e293b;
   --archive-file-bg:#121a2c;--archive-file-selected-bg:rgb(123 147 248/12%);--file-checkbox-border:rgb(123 147 248/40%);--file-list-bg:#0c1424;--file-scrollbar-thumb:rgb(123 147 248/45%);--file-item-border:#1e293b;
   --terminal-bg:#070d1a;--terminal-border:#1e293b;--terminal-body:#c8d0e7;
-  --terminal-world:#60a5fa;--terminal-notification:#facc15;--terminal-player-join:#4ade80;--terminal-player-left:#f87171;--terminal-warning:#fb923c;--terminal-error:#ef4444;--terminal-debug:#4e5670;--terminal-debug-system:#7b93f8;
+  --terminal-world:#60a5fa;--terminal-notification:#facc15;--terminal-player-join:#4ade80;--terminal-player-left:#f87171;--terminal-warning:#fb923c;--terminal-error:#ef4444;--terminal-debug:#4e5670;
   --terminal-highlight-bg:rgb(123 147 248/22%);--terminal-highlight-text:#fff;--terminal-highlight-border:rgb(160 180 252/20%);--terminal-scrollbar-thumb:rgb(123 147 248/45%);
 }
 /* ── テーマ: ミッドナイト ── */
@@ -97,7 +97,7 @@
   --modal-overlay-bg:rgb(0 0 0/65%);--modal-bg:#121214;--modal-shadow:0 24px 60px rgb(0 0 0/65%);--modal-border:#27272a;
   --archive-file-bg:#131315;--archive-file-selected-bg:rgb(123 147 248/12%);--file-checkbox-border:rgb(123 147 248/40%);--file-list-bg:#0e0e10;--file-scrollbar-thumb:rgb(123 147 248/45%);--file-item-border:#27272a;
   --terminal-bg:#050505;--terminal-border:#27272a;--terminal-body:#d4d4d8;
-  --terminal-world:#60a5fa;--terminal-notification:#facc15;--terminal-player-join:#4ade80;--terminal-player-left:#f87171;--terminal-warning:#fb923c;--terminal-error:#ef4444;--terminal-debug:#3f3f46;--terminal-debug-system:#a0b4fc;
+  --terminal-world:#60a5fa;--terminal-notification:#facc15;--terminal-player-join:#4ade80;--terminal-player-left:#f87171;--terminal-warning:#fb923c;--terminal-error:#ef4444;--terminal-debug:#3f3f46;
   --terminal-highlight-bg:rgb(123 147 248/20%);--terminal-highlight-text:#fff;--terminal-highlight-border:rgb(160 180 252/18%);--terminal-scrollbar-thumb:rgb(123 147 248/45%);
 }
 
@@ -303,7 +303,6 @@ button{font-family:var(--font-sans);cursor:pointer;transition:transform .25s cub
 .fl-name{color:var(--text-main);font-family:var(--font-mono);font-size:.82rem;font-weight:600;overflow-wrap:anywhere}
 .fl-item.on .fl-name{color:var(--accent)}
 .fl-size{color:var(--text-faint);font-size:.74rem;font-weight:700;flex-shrink:0;margin-left:auto}
-.fl-empty{padding:4rem;color:var(--text-dim);text-align:center}
 
 /* ── CLEANUP modal ── */
 .cl-bx{max-width:580px}
@@ -356,7 +355,7 @@ button{font-family:var(--font-sans);cursor:pointer;transition:transform .25s cub
 .lg-w{color:var(--terminal-world)}.lg-n{color:var(--terminal-notification)}.lg-p{color:var(--terminal-player-join)}.lg-wa{color:var(--terminal-warning)}.lg-e{color:var(--terminal-error)}.lg-d{color:var(--terminal-debug)}
 .term{position:relative;flex:1;overflow:auto;padding:.9rem 1rem;border:1px solid var(--terminal-border);border-radius:16px;background:var(--terminal-bg);min-height:0}
 .tl{padding:.1rem 0;font-family:var(--font-log);font-size:.78rem;line-height:1.6;white-space:pre;color:var(--terminal-body);user-select:text}
-.tl-w{color:var(--terminal-world)}.tl-n{color:var(--terminal-notification)}.tl-pj{color:var(--terminal-player-join)}.tl-pl{color:var(--terminal-player-left)}.tl-wa{color:var(--terminal-warning)}.tl-e{color:var(--terminal-error)}.tl-db{color:var(--terminal-debug)}.tl-ds{color:var(--terminal-debug-system)}
+.tl-w{color:var(--terminal-world)}.tl-n{color:var(--terminal-notification)}.tl-pj{color:var(--terminal-player-join)}.tl-pl{color:var(--terminal-player-left)}.tl-wa{color:var(--terminal-warning)}.tl-e{color:var(--terminal-error)}.tl-db{color:var(--terminal-debug)}
 .tl mark.hl{display:inline;padding:.08rem .28rem;border-radius:.35rem;background:var(--terminal-highlight-bg);color:var(--terminal-highlight-text);box-shadow:inset 0 0 0 1px var(--terminal-highlight-border)}
 
 /* ── CREDIT ── */
@@ -635,7 +634,7 @@ body.no-guide #tip{display:none}
         <button class="lg lg-e" data-k="error" onclick="toggleFilter('error',this)">エラー</button>
         <button class="lg lg-d" data-k="debug" onclick="toggleFilter('debug',this)">デバッグ</button>
       </div>
-      <div class="term" id="term" data-t="ログ表示|色分け表示されます。重要キーワードは自動でハイライト。Ctrl+ホイールで拡大・縮小できます。実アプリでは10万行超でも高速に表示します。"></div>
+      <div class="term" id="term" data-t="ログ表示|色分け表示されます。重要キーワードは自動でハイライト。Ctrl+ホイールで拡大・縮小できます。実アプリでは表示範囲に応じてログ行を仮想化します。"></div>
       <div class="modal-acts"><button class="bt" onclick="closeModal('m-logviewer')">閉じる</button></div>
     </div>
   </div>

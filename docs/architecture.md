@@ -11,7 +11,7 @@
 | Audience           | 機能を変更・調査する開発者                                                                                                                      |
 | Authority          | `src/main.tsx`、`src/app/`、`src/features/`、`src/shared/`、`src-tauri/src/main.rs` / `lib.rs` / `commands/` / `analyze/` / `platform.rs`       |
 | Related documents  | [README](../README.md)、[Specification](spec.md)、[Database Schema](database.md)、[Tech Stack](tech-stack.md)、[Operation Preview](manual.html) |
-| Source review date | 2026-10-23（sourceとの静的照合日。実行試験日ではない）                                                                                          |
+| Source review date | 2026-10-31（sourceとの静的照合日。実行試験日ではない）                                                                                          |
 
 ## Table of Contents
 
@@ -90,6 +90,10 @@ Frontendのapp/features/sharedはsrc配下、Rustのcommands/analyze等はsrc-ta
 | `platform.rs`                                              | mutex/process/Run/icon/version/picker                        | `src-tauri/src/platform.rs`                                | process寿命mutex handle                                                      | Win32/window shell、registry           |
 | `utils.rs`, `models.rs`                                    | install解決/log/error/event・IPC payload                     | `src-tauri/src/utils.rs`                                   | 月次log、Serialize payload                                                   | registry/filesystem/Tauri              |
 | `build.rs`, `tauri.conf.json`, `capabilities/`, `windows/` | build/window権限・NSIS設置/削除                              | `build.rs`, `tauri.conf.json`, `capabilities/`, `windows/` | install registryとdata保持契約。通常runtimeとは別                            | Tauri生成・Windows                     |
+
+共有契約値はFrontendの`src/shared/constants.ts`とRustの`src-tauri/src/constants.rs`が所有する。機能固有の値は各featureへ置く。
+
+利用者向け文言はFrontendの`src/messages/messages.ja.properties`とRustの`src-tauri/messages/messages.ja.properties`で管理する。Frontendは`getMsg.ts`がUTF-8 resourceを読み、名前付きplaceholderを置換する。Rustは`build/messages.rs`がbuild時に`OUT_DIR/messages.rs`の`message!`へ展開し、実行時の外部file読込みを行わない。生成fileを編集せず、保守手順は[Tech Stack](tech-stack.md#message-resources-and-constants)を参照する。
 
 ### Assets, Tooling, Generated Files and Tests
 
