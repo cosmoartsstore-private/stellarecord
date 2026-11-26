@@ -106,7 +106,7 @@ Frontendのapp/features/sharedはsrc配下、Rustのcommands/analyze等はsrc-ta
 | _.test.ts(x)、Rust _\_tests.rs、src-tauri/tests/fixtures                | unit/native連携検証。実行結果は公開仕様の正本ではない                     |
 | src/app/native-ipc、src/test/native-ipc                                 | browser/startup検証entryと補助。通常index.html→main.tsx→Appには接続しない |
 | node_modules、dist、target、coverage、src-tauri/gen                     | 導入/生成物。production moduleと区別                                      |
-| README/docs/AGENT                                                       | 公開説明とagent index。内部記録はworkspaceの.claude配下                   |
+| README/docs/AGENTS.md                                                   | 公開説明とagent index。内部記録はworkspaceの.claude配下                   |
 
 ## Composition and State Ownership
 
@@ -146,8 +146,8 @@ Rustはimport→archive/analyze、registry→platform/DB、settings→config/pla
 
 ```text
 App: 設定/catalog取得 + progress購読 + 容量poll
- → get_startup_import_settings → 未回答なら保存先を表示して許可確認
- → 既回答/許可済みなら起動ごと1回、初回許可保存成功なら今回1回
+ → get_startup_import_settings → 未回答なら保存先を表示して許可確認（設定画面の「許可する」からも再表示）
+ → 既回答/許可済みなら起動ごと1回、確認画面で許可保存成功なら今回1回
  → archiveService → launch_startup_archive_import
  → Backendでもpreference_set && enabled再確認
  → begin_analyze_run → workerへcancel Arc/running guardをmove
@@ -280,17 +280,17 @@ Tauri の `app.emit()` でバックエンドから送出されるイベント。
 
 ### Callers and Task Lifetimes
 
-| Interface group                              | Caller                                        | Task ownership / response meaning                             |
-| -------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
-| archive一覧/管理viewer/外部picker/外部viewer | archiveService → useArchiveState              | 一覧/選択はawait結果、viewerはmetadata後にworker/event継続    |
-| 容量/削除候補/削除                           | analyzeService → useAnalyzeState/useAppModals | command結果。削除はfile単位確定                               |
-| open_folder                                  | registryService等                             | OS open要求まで。開いたfolderの寿命は追跡しない               |
-| database 2 commands                          | databaseService → useDatabaseState            | 呼出し単位接続と1page、旧応答を世代除外                       |
-| import 2 start commands                      | archiveService → App/useArchiveState          | worker開始受付。完了はprogress/finished                       |
-| cancel_analyze                               | analyzeService → useAnalyzeState              | flag設定受付。停止完了ではない                                |
-| registry 5 commands                          | registryService → App/RegisterAppModal        | picker/metadata/DB write/spawnまで。子process終了を追跡しない |
-| settings/catalog 6 commands                  | settingsService/registryService               | registry/DBの結果。管理設定は補償的復元                       |
-| log_client_error                             | shared/lib/errors.ts                          | 改行を正規化し先頭4000文字を運用logへ                         |
+| Interface group                              | Caller                                        | Task ownership / response meaning                                          |
+| -------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------- |
+| archive一覧/管理viewer/外部picker/外部viewer | archiveService → useArchiveState              | 一覧/選択はawait結果、viewerはmetadata後にworker/event継続                 |
+| 容量/削除候補/削除                           | analyzeService → useAnalyzeState/useAppModals | command結果。削除はfile単位確定                                            |
+| open_folder                                  | registryService等                             | OS open要求まで。開いたfolderの寿命は追跡しない                            |
+| database 2 commands                          | databaseService → useDatabaseState            | 呼出し単位接続と1page、旧応答を世代除外                                    |
+| import 2 start commands                      | archiveService → App/useArchiveState          | worker開始受付。完了はprogress/finished                                    |
+| cancel_analyze                               | analyzeService → useAnalyzeState              | flag設定受付。停止完了ではない                                             |
+| registry 6 commands                          | registryService → App/RegisterAppModal        | picker/metadata/DB write/spawn/Explorer選択まで。子process終了を追跡しない |
+| settings/catalog 6 commands                  | settingsService/registryService               | registry/DBの結果。管理設定は補償的復元                                    |
+| log_client_error                             | shared/lib/errors.ts                          | 改行を正規化し先頭4000文字を運用logへ                                      |
 
 LogViewerMetaはsession_id/archive_name/source_name。LogViewerChunkはsession_idとtimestamps/levels/categories/raw_lines/highlightsの列配列。levelsは0 plain/1 info/2 warning/3 error/4 debug、categoriesは0 plain/1 world/2 notification/3 player_join/4 player_left/5 video/6 photo。highlightsは本文基準のUTF-16開始・終了offsetで、該当なしはnull。SourceLogCandidatesはsource_log_pathとlogs。StartupImportSettingsにはsource_log_path/log_archive_path/database_pathを含む。TableDataは表metadata、columns、文字列rows、total_rowsを持つ。完全な定義はPayload Typesのsourceを正本とする。
 

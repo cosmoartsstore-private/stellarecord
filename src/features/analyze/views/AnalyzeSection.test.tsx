@@ -47,4 +47,17 @@ describe('解析画面', () => {
     expect(screen.getByText(progress ? '完了 (20/20)' : '完了')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '停止' })).toBeNull();
   });
+
+  it('10 GiBの単位切替境界と90%超の警告色境界を正確に判定する', () => {
+    const tenGib = 10 * 1024 ** 3;
+    const { rerender } = render(<AnalyzeSection {...analyzeProps()} storageStatus={{ current: 512 * 1024 ** 2, limit: tenGib - 1, percent: 90 }} />);
+    expect(screen.getByText(/MB \/ .* MB \(90\.0%\)/)).toBeTruthy();
+    const fillAt90 = screen.getByRole('progressbar', { name: 'アーカイブ容量' }).querySelector<HTMLElement>('div');
+    expect(fillAt90?.className).not.toContain('storageWarning');
+
+    rerender(<AnalyzeSection {...analyzeProps()} storageStatus={{ current: 9 * 1024 ** 3, limit: tenGib, percent: 90.1 }} />);
+    expect(screen.getByText(/GB \/ .* GB \(90\.1%\)/)).toBeTruthy();
+    const fillOver90 = screen.getByRole('progressbar', { name: 'アーカイブ容量' }).querySelector<HTMLElement>('div');
+    expect(fillOver90?.className).toContain('storageWarning');
+  });
 });

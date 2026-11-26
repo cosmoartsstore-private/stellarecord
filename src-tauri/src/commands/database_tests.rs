@@ -235,4 +235,105 @@ mod tests {
         assert_eq!(data.storage, "Custom Store");
         assert_eq!(data.label, "custom");
     }
+
+    #[test]
+    fn fetch_table_data_covers_all_production_tables_views_and_sortable_columns() {
+        let dir = tempfile::tempdir().unwrap();
+        let db_path = dir.path().join("production_schema.db");
+        let conn = Connection::open(&db_path).unwrap();
+        crate::analyze::init_main_db(&conn).unwrap();
+
+        conn.execute_batch(
+            "INSERT INTO sessions (log_name, account_id, account_name, start_time, end_time)
+             VALUES ('output_log_2026-10-08_12-00-00.txt', 'usr_self', 'SelfUser', '2026-10-08 12:00:00', '2026-10-08 12:30:00');
+             INSERT INTO imported_logs (log_name, content_sha256, content_size, parser_version)
+             VALUES ('output_log_2026-10-08_12-00-00.txt', zeroblob(32), 100, 3);
+             INSERT INTO visits (session_id, world_name, instance_id, instance_type, region, join_time, leave_time)
+             VALUES (1, 'Test World', '12345', 'public', 'jp', '2026-10-08 12:05:00', '2026-10-08 12:20:00');
+             INSERT INTO find_users (vrchat_id, account_name) VALUES ('usr_other', 'OtherUser');
+             INSERT INTO with_users (visit_id, vrchat_id, is_self, friend_status, join_time, leave_time)
+             VALUES (1, 'usr_other', 0, 1, '2026-10-08 12:06:00', '2026-10-08 12:15:00');
+             INSERT INTO notifications (session_id, notif_id, notif_type, sender_user_id, sender_name, message, created_at, received_at)
+             VALUES (1, 'not_1', 'invite', 'usr_other', 'OtherUser', 'Hello', '2026-10-08 12:07:00', '2026-10-08 12:07:01');
+             INSERT INTO screenshots (visit_id, session_id, file_path, resolution_width, resolution_height, timestamp)
+             VALUES (1, 1, 'C:\\Pics\\shot.png', 1920, 1080, '2026-10-08 12:08:00');
+             INSERT INTO osc (session_id, event_type, service_name, service_type, ip_address, port, timestamp)
+             VALUES (1, 'found', 'OyasumiVR', '_osc._udp', '127.0.0.1', 9000, '2026-10-08 12:09:00');
+             INSERT INTO subscription (session_id, is_active, subscription_id, description, checked_at)
+             VALUES (1, 1, 'vrchatplus-monthly', 'VRC+', '2026-10-08 12:10:00');
+             INSERT INTO apps (name, description, path, icon)
+             VALUES ('AppA', 'First', 'C:\\Apps\\a.exe', x'8950'), ('AppB', 'Second', 'C:\\Apps\\b.exe', NULL);",
+        )
+        .unwrap();
+
+        let visible = list_visible_objects(&db_path).unwrap();
+        assert_eq!(visible.len(), TABLE_COMMENTS.len());
+        assert!(!visible.contains(&"imported_logs".to_string()));
+        assert!(visible.contains(&"apps".to_string()));
+
+        let unregistered_desc = message!("Commands.Database.fetchTableData.columnRegistrationText");
+        for table_name in &visible {
+            let initial_result = fetch_table_data(&conn, table_name, "Main DB", None, None, None);
+            assert!(initial_result.is_ok(), "{table_name} の初期取得に失敗: {:?}", initial_result.err());
+            let initial = initial_result.unwrap();
+            assert!(initial.total_rows >= 1, "{table_name} にテストデータがありません");
+            for column in &initial.columns {
+                assert_ne!(
+                    column.description, unregistered_desc,
+                    "{table_name}.{} のカラムメタデータが未登録です",
+                    column.name
+                );
+                for dir in ["asc", "desc"] {
+                    let sorted_result = fetch_table_data(
+                        &conn,
+                        table_name,
+                        "Main DB",
+                        Some(0),
+                        Some(column.name.clone()),
+                        Some(dir.to_string()),
+                    );
+                    assert!(
+                        sorted_result.is_ok(),
+                        "{table_name}.{} ({dir}) のソートに失敗: {:?}",
+                        column.name,
+                        sorted_result.err()
+                    );
+                    assert_eq!(sorted_result.unwrap().total_rows, initial.total_rows);
+                }
+            }
+        }
+
+        let apps_asc = fetch_table_data(&conn, "apps", "Main DB", Some(0), Some("id".to_string()), Some("asc".to_string())).unwrap();
+        let apps_desc = fetch_table_data(&conn, "apps", "Main DB", Some(0), Some("id".to_string()), Some("desc".to_string())).unwrap();
+        assert!(apps_asc.columns.iter().any(|col| col.name == "id" && col.label == "ID"));
+        assert!(apps_asc.columns.iter().any(|col| col.name == "registered_at" && col.label == "登録日時"));
+        assert_eq!(apps_asc.rows[0][0], "1");
+        assert_eq!(apps_desc.rows[0][0], "2");
+    }
+
+    #[test]
+    fn fetch_pagination_handles_exact_page_size_boundaries() {
+        for (total, expected_page0, expected_page1) in [(0_u32, 0_usize, 0_usize), (499, 499, 0), (500, 500, 0), (501, 500, 1)] {
+            let conn = Connection::open_in_memory().unwrap();
+            crate::analyze::init_main_db(&conn).unwrap();
+            for index in 0..total {
+                conn.execute(
+                    "INSERT INTO apps (name, path) VALUES (?1, ?2)",
+                    rusqlite::params![format!("App{index:04}"), format!("C:\\Apps\\app_{index}.exe")],
+                )
+                .unwrap();
+            }
+
+            let page0 = fetch_table_data(&conn, "apps", "Main DB", Some(0), Some("id".to_string()), Some("asc".to_string())).unwrap();
+            let page1 = fetch_table_data(&conn, "apps", "Main DB", Some(1), Some("id".to_string()), Some("asc".to_string())).unwrap();
+            let overflow = fetch_table_data(&conn, "apps", "Main DB", Some(u32::MAX), Some("id".to_string()), Some("asc".to_string())).unwrap();
+
+            assert_eq!(page0.total_rows, total);
+            assert_eq!(page0.rows.len(), expected_page0);
+            assert_eq!(page1.total_rows, total);
+            assert_eq!(page1.rows.len(), expected_page1);
+            assert_eq!(overflow.total_rows, total);
+            assert!(overflow.rows.is_empty());
+        }
+    }
 }

@@ -148,10 +148,12 @@ const SUBSCRIPTION_COLUMNS: &[ColumnComment] = &[
 ];
 
 const APPS_COLUMNS: &[ColumnComment] = &[
+    ColumnComment { name: "id", label: message!("Database.columns.apps.id.label"), description: message!("Database.columns.apps.id.description") },
     ColumnComment { name: "name", label: message!("Database.columns.apps.name.label"), description: message!("Database.columns.apps.name.description") },
     ColumnComment { name: "description", label: message!("Database.columns.apps.description.label"), description: message!("Database.columns.apps.description.description") },
     ColumnComment { name: "path", label: message!("Database.columns.apps.path.label"), description: message!("Database.columns.apps.path.description") },
     ColumnComment { name: "icon", label: message!("Database.columns.apps.icon.label"), description: message!("Database.columns.apps.icon.description") },
+    ColumnComment { name: "registered_at", label: message!("Database.columns.apps.registeredAt.label"), description: message!("Database.columns.apps.registeredAt.description") },
 ];
 
 const TABLE_COMMENTS: &[TableComment] = &[

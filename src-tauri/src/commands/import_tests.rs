@@ -33,4 +33,26 @@ mod tests {
             )
         );
     }
+
+    #[test]
+    fn diff_import_completion_truncates_failed_filenames_only_above_five() {
+        let five_failed = analyze::DiffImportSummary {
+            total_count: 6,
+            failed_filenames: (1..=5).map(|i| format!("log_{i}.txt")).collect(),
+        };
+        let (msg5, frac5) = format_diff_import_completion(&five_failed);
+        assert_eq!(frac5, "1/6");
+        assert!(msg5.contains("log_5.txt"));
+        assert!(!msg5.contains("ほか"));
+
+        let six_failed = analyze::DiffImportSummary {
+            total_count: 6,
+            failed_filenames: (1..=6).map(|i| format!("log_{i}.txt")).collect(),
+        };
+        let (msg6, frac6) = format_diff_import_completion(&six_failed);
+        assert_eq!(frac6, "0/6");
+        assert!(msg6.contains("log_5.txt"));
+        assert!(!msg6.contains("log_6.txt"));
+        assert!(msg6.contains("ほか1件"));
+    }
 }

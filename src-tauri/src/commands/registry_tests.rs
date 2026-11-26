@@ -83,4 +83,25 @@ mod tests {
         let err = delete_app_record(&conn, "/nonexistent.exe").unwrap_err();
         assert_eq!(err, "該当するアプリが見つかりません。");
     }
+
+    #[test]
+    fn insert_and_delete_app_record_work_against_production_schema() {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::analyze::init_main_db(&conn).unwrap();
+
+        insert_app_record(&conn, "VRChat", "Desc", "C:\\Apps\\vrchat.exe", Some(&[0x89, 0x50])).unwrap();
+        let (id, registered_at): (i64, String) = conn
+            .query_row("SELECT id, registered_at FROM apps WHERE path = ?1", ["C:\\Apps\\vrchat.exe"], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap();
+        assert_eq!(id, 1);
+        assert!(!registered_at.is_empty());
+
+        assert_eq!(
+            insert_app_record(&conn, "Dup", "", "C:\\Apps\\vrchat.exe", None).unwrap_err(),
+            "同じパスのアプリが既に登録されています。"
+        );
+        delete_app_record(&conn, "C:\\Apps\\vrchat.exe").unwrap();
+        let remaining: i64 = conn.query_row("SELECT COUNT(*) FROM apps", [], |row| row.get(0)).unwrap();
+        assert_eq!(remaining, 0);
+    }
 }

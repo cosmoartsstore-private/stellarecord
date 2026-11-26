@@ -411,7 +411,8 @@ FunctionEnd
 
 ; アンインストーラーの画面
 ; 1. 削除の確認
-!define MUI_UNCONFIRMPAGE_TEXT_TOP "${PRODUCTNAME} のアプリ本体を削除します。$\r$\nDB、アーカイブ、ログ、設定は残ります。"
+Var UnconfirmTextTop
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "$UnconfirmTextTop"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE un.SkipIfPassive
 !insertmacro MUI_UNPAGE_CONFIRM
 
@@ -632,6 +633,50 @@ Section WebView2
     !endif
   ${EndIf}
 SectionEnd
+
+; 削除済み登録の再試行は成功とし、残存するkey/valueへのアクセス失敗は中断する。
+!macro VerifyRegistryDeletion root key kind value
+  ${If} ${Errors}
+    StrCpy $8 0x80000001
+    !if "${root}" == "HKLM"
+      StrCpy $8 0x80000002
+    !else if "${root}" == "SHCTX"
+      !if "${INSTALLMODE}" == "perMachine"
+        StrCpy $8 0x80000002
+      !else if "${INSTALLMODE}" == "both"
+        ${If} $MultiUser.InstallMode == "AllUsers"
+          StrCpy $8 0x80000002
+        ${EndIf}
+      !endif
+    !endif
+    !if "${ARCH}" == "x64"
+      StrCpy $9 0x101
+    !else
+      StrCpy $9 1
+    !endif
+    System::Call 'advapi32::RegOpenKeyExW(p r8, w "${key}", i 0, i r9, *p .r7) i .r9'
+    ${If} $9 == 0
+      !if "${kind}" == "value"
+        System::Call 'advapi32::RegQueryValueExW(p r7, w "${value}", p 0, p 0, p 0, p 0) i .r9'
+      !endif
+      System::Call 'advapi32::RegCloseKey(p r7)'
+    ${EndIf}
+    ${If} $9 != 2
+      Abort "登録情報を削除できませんでした。アクセス権を確認してから再実行してください。"
+    ${EndIf}
+    ClearErrors
+  ${EndIf}
+!macroend
+
+; 回答済み状態を先に消し、途中失敗しても過去の許可で取り込みを開始させない。
+!macro ClearStartupImportConsent
+  ClearErrors
+  DeleteRegValue HKCU "Software\CosmoArtsStore\StellaRecord" "StartupImportPreferenceSet"
+  !insertmacro VerifyRegistryDeletion HKCU "Software\CosmoArtsStore\StellaRecord" value "StartupImportPreferenceSet"
+  ClearErrors
+  DeleteRegValue HKCU "Software\CosmoArtsStore\StellaRecord" "StartupImportEnabled"
+  !insertmacro VerifyRegistryDeletion HKCU "Software\CosmoArtsStore\StellaRecord" value "StartupImportEnabled"
+!macroend
 
 Section Install
   ClearErrors
@@ -863,7 +908,7 @@ Section Install
     ${EndIf}
   ${EndIf}
 
-  ; 本体の配置情報だけを更新し、起動時取込・読込元・警告ライン等の設定は保持する。
+  ; 本体の配置情報を更新し、保存先・読込元・警告ライン等の設定は保持する。
   ClearErrors
   WriteRegStr HKCU "Software\CosmoArtsStore\StellaRecord" "InstallLocation" "$INSTDIR"
   ${If} ${Errors}
@@ -879,6 +924,12 @@ Section Install
     ${If} ${Errors}
       Abort "自動起動を登録できませんでした。アクセス権を確認してから再実行してください。"
     ${EndIf}
+  ${EndIf}
+
+  ; 通常の再導入では、上書き導入や旧uninstaller経由でも改めて許可を求める。
+  ; /UPDATEによる更新では、継続利用中の許可を保持する。
+  ${If} $UpdateMode <> 1
+    !insertmacro ClearStartupImportConsent
   ${EndIf}
 
   ; passive mode ではこの画面を自動で閉じる。
@@ -918,41 +969,13 @@ Function un.onInit
   ${IfNot} ${Errors}
     StrCpy $UpdateMode 1
   ${EndIf}
-FunctionEnd
 
-; 削除済み登録の再試行は成功とし、残存するkey/valueへのアクセス失敗は中断する。
-!macro VerifyUninstallRegistryDeletion root key kind value
-  ${If} ${Errors}
-    StrCpy $8 0x80000001
-    !if "${root}" == "HKLM"
-      StrCpy $8 0x80000002
-    !else if "${root}" == "SHCTX"
-      !if "${INSTALLMODE}" == "perMachine"
-        StrCpy $8 0x80000002
-      !else if "${INSTALLMODE}" == "both"
-        ${If} $MultiUser.InstallMode == "AllUsers"
-          StrCpy $8 0x80000002
-        ${EndIf}
-      !endif
-    !endif
-    !if "${ARCH}" == "x64"
-      StrCpy $9 0x101
-    !else
-      StrCpy $9 1
-    !endif
-    System::Call 'advapi32::RegOpenKeyExW(p r8, w "${key}", i 0, i r9, *p .r7) i .r9'
-    ${If} $9 == 0
-      !if "${kind}" == "value"
-        System::Call 'advapi32::RegQueryValueExW(p r7, w "${value}", p 0, p 0, p 0, p 0) i .r9'
-      !endif
-      System::Call 'advapi32::RegCloseKey(p r7)'
-    ${EndIf}
-    ${If} $9 != 2
-      Abort "登録情報を削除できませんでした。アクセス権を確認してから再実行してください。"
-    ${EndIf}
-    ClearErrors
+  ${If} $UpdateMode = 1
+    StrCpy $UnconfirmTextTop "${PRODUCTNAME} のアプリ本体を更新のため削除します。$\r$\n圧縮ログ、DB、設定は残ります。"
+  ${Else}
+    StrCpy $UnconfirmTextTop "${PRODUCTNAME} のアプリ本体、DB、運用ログ、設定を削除します。$\r$\n圧縮ログ（アーカイブ）は残ります。"
   ${EndIf}
-!macroend
+FunctionEnd
 
 Section Uninstall
 
@@ -1001,7 +1024,7 @@ Section Uninstall
     ${If} $R7 == "$\"$INSTDIR\${MAINBINARYNAME}.exe$\" $\"%1$\""
       ClearErrors
       DeleteRegKey SHCTX "Software\Classes\\{{protocol}}"
-      !insertmacro VerifyUninstallRegistryDeletion SHCTX "Software\Classes\\{{protocol}}" key ""
+      !insertmacro VerifyRegistryDeletion SHCTX "Software\Classes\\{{protocol}}" key ""
     ${EndIf}
   {{/each}}
 
@@ -1055,33 +1078,75 @@ Section Uninstall
   ${EndIf}
 
 
+  ; 必須の削除を先に完了し、失敗時は登録情報とuninstallerを保持する。
+  ; 再生成できない圧縮ログを保持するため、Data\archive は削除しない。
+  ${If} $UpdateMode <> 1
+    SetShellVarContext current
+    ClearErrors
+    RmDir /r "$INSTDIR\Data\db"
+    ${If} ${Errors}
+      Abort "削除対象を削除できませんでした。アプリを終了し、アクセス権を確認してから再実行してください。"
+    ${EndIf}
+    ClearErrors
+    RmDir /r "$INSTDIR\Data\logs"
+    ${If} ${Errors}
+      Abort "削除対象を削除できませんでした。アプリを終了し、アクセス権を確認してから再実行してください。"
+    ${EndIf}
+    ClearErrors
+    RmDir /r "$INSTDIR\Data\EBWebView"
+    ${If} ${Errors}
+      Abort "削除対象を削除できませんでした。アプリを終了し、アクセス権を確認してから再実行してください。"
+    ${EndIf}
+    ClearErrors
+    RmDir /r "$APPDATA\${BUNDLEID}"
+    ${If} ${Errors}
+      Abort "削除対象を削除できませんでした。アプリを終了し、アクセス権を確認してから再実行してください。"
+    ${EndIf}
+    ClearErrors
+    RmDir /r "$LOCALAPPDATA\${BUNDLEID}"
+    ${If} ${Errors}
+      Abort "削除対象を削除できませんでした。アプリを終了し、アクセス権を確認してから再実行してください。"
+    ${EndIf}
+  ${EndIf}
+
   ; Windows のアプリ一覧への登録を削除する。
   !if "${INSTALLMODE}" == "both"
     ClearErrors
     DeleteRegKey SHCTX "${UNINSTKEY}"
-    !insertmacro VerifyUninstallRegistryDeletion SHCTX "${UNINSTKEY}" key ""
+    !insertmacro VerifyRegistryDeletion SHCTX "${UNINSTKEY}" key ""
   !else if "${INSTALLMODE}" == "perMachine"
     ClearErrors
     DeleteRegKey HKLM "${UNINSTKEY}"
-    !insertmacro VerifyUninstallRegistryDeletion HKLM "${UNINSTKEY}" key ""
+    !insertmacro VerifyRegistryDeletion HKLM "${UNINSTKEY}" key ""
   !else
     ClearErrors
     DeleteRegKey HKCU "${UNINSTKEY}"
-    !insertmacro VerifyUninstallRegistryDeletion HKCU "${UNINSTKEY}" key ""
+    !insertmacro VerifyRegistryDeletion HKCU "${UNINSTKEY}" key ""
   !endif
 
-  ; 通常の削除時は HKCU Run key の ${PRODUCTNAME} を削除する。
-  ; アンインストール後に自動起動しないようにする。
-  ; 登録がない場合は処理を行わない。
-  ; 更新時は自動起動設定を保持する。
+  ; 通常の削除時は HKCU Run key とアプリ固有の registry key を削除する。
+  ; 更新時は自動起動設定・保存先設定・取り込み許可を保持する。
   ${If} $UpdateMode <> 1
     ClearErrors
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
-    !insertmacro VerifyUninstallRegistryDeletion HKCU "Software\Microsoft\Windows\CurrentVersion\Run" value "${PRODUCTNAME}"
+    !insertmacro VerifyRegistryDeletion HKCU "Software\Microsoft\Windows\CurrentVersion\Run" value "${PRODUCTNAME}"
+    ClearErrors
+    DeleteRegKey SHCTX "${MANUPRODUCTKEY}"
+    !insertmacro VerifyRegistryDeletion SHCTX "${MANUPRODUCTKEY}" key ""
+    DeleteRegKey /ifempty SHCTX "${MANUKEY}"
+    ClearErrors
+    DeleteRegValue HKCU "${MANUPRODUCTKEY}" "Installer Language"
+    !insertmacro VerifyRegistryDeletion HKCU "${MANUPRODUCTKEY}" value "Installer Language"
+    DeleteRegKey /ifempty HKCU "${MANUPRODUCTKEY}"
+    DeleteRegKey /ifempty HKCU "${MANUKEY}"
+    ClearErrors
+    DeleteRegKey HKCU "Software\CosmoArtsStore\StellaRecord"
+    !insertmacro VerifyRegistryDeletion HKCU "Software\CosmoArtsStore\StellaRecord" key ""
+    SetShellVarContext current
+    ; Data\archive が残る場合は Data と $INSTDIR を維持し、空の場合だけ削除する。
+    RmDir "$INSTDIR\Data"
+    RmDir "$INSTDIR"
   ${EndIf}
-
-  ; Data全体・bundle data・製品registryは、再導入で再利用するデータと設定として保持する。
-  ; ${MANUPRODUCTKEY}は利用者設定と同じkeyであるため、installer情報も含めて削除しない。
 
   ; 再試行用の実行ファイルは必須削除と登録解除が完了してから削除する。
   ClearErrors

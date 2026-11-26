@@ -59,7 +59,7 @@ VRChat改造、リアルタイム通信傍受、マルチユーザー/サーバ�
 
 初回は読込元と実効archive/DB保存先を表示し、起動時取込を確認する。読込元はこの確認中にも変更できる。許可/不許可の保存成功で回答済みとなり、許可した場合だけ今回の取込を開始する。未回答の既定は許可なし。取得/保存失敗はerrorを表示し、許可保存に失敗したまま開始しない。
 
-回答済みかつ許可済みなら起動ごとに1回同期・差分解析する。設定画面での許可変更は次回起動から適用する。Windowsサインイン時にStellaRecordを起動する設定とは独立している。
+回答済みかつ許可済みなら起動ごとに1回同期・差分解析する。設定画面では許可の取り消し（次回起動から自動取り込みしない）または許諾画面の再表示による再許可（保存成功後に今回の取り込みを即時開始）を行える。Windowsサインイン時にStellaRecordを起動する設定とは独立している。
 
 通常window closeはTauri runtimeへ委ねる。終了時の自動cancel/worker完了待ちを行う独自処理はない。完了してから終了する場合は進捗/状態で確認する。途中jobを再開するcheckpointはなく、再実行時は本文指紋でskip/再構築を判断する。
 
@@ -131,15 +131,15 @@ VRChat改造、リアルタイム通信傍受、マルチユーザー/サーバ�
 
 #### 起動時取込の初回確認・設定
 
-| Item                     | Contract                                                                                  |
-| ------------------------ | ----------------------------------------------------------------------------------------- |
-| Purpose and Entry        | 起動時取込の初回確認・設定                                                                |
-| Preconditions and Input  | 実効archive/DB保存先を取得して表示                                                        |
-| Decision and Processing  | 未選択なら確認。許可の保存成功後だけ今回実行。既回答かつ許可済みなら起動ごと1回           |
-| Success and Output       | StartupImportEnabled→StartupImportPreferenceSet。設定画面変更は次回起動から               |
-| Persistence              | 保存先・更新単位・保持/削除は[Database Schema](database.md)を正本とし、上記出力と区別する |
-| Cancellation and Failure | 不許可も回答済み保存。保存失敗は開始しない。通常のWindows自動起動とは別                   |
-| Source and Constraints   | `src/app/App.tsx`、`src-tauri/src/config.rs`                                              |
+| Item                     | Contract                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose and Entry        | 起動時取込の初回確認・設定                                                                                                            |
+| Preconditions and Input  | 実効archive/DB保存先を取得して表示                                                                                                    |
+| Decision and Processing  | 未選択なら確認。許可の保存成功後だけ今回実行。既回答かつ許可済みなら起動ごと1回。設定画面から取り消し・再許可（許諾画面再表示）が可能 |
+| Success and Output       | StartupImportEnabled→StartupImportPreferenceSet。取り消しは次回起動から適用、再許可は保存成功後に今回の取り込みを開始                 |
+| Persistence              | 保存先・更新単位・保持/削除は[Database Schema](database.md)を正本とし、上記出力と区別する                                             |
+| Cancellation and Failure | 不許可も回答済み保存。保存失敗は開始しない。通常のWindows自動起動とは別                                                               |
+| Source and Constraints   | `src/app/App.tsx`、`src-tauri/src/config.rs`                                                                                          |
 
 #### 読込元→archive同期
 
@@ -303,7 +303,7 @@ VRChat改造、リアルタイム通信傍受、マルチユーザー/サーバ�
 
 ### Operation Details
 
-- 設定はglobal navの設定アイコンからSettingsModalを開く。テーマはライトと黒基調のダーク。隣接するテーマボタンからも切り替えられる。トグルはスイッチ本体の操作でだけ変更し、自動起動は即時保存、警告ラインは専用の保存操作、取込許可・読込元変更は次回の取り込みから適用する。保存済み変更をmodal closeで取り消す機能ではない。
+- 設定はglobal navの設定アイコンからSettingsModalを開く。テーマはライトと黒基調のダーク。隣接するテーマボタンからも切り替えられる。自動起動トグルはスイッチ本体の操作でだけ変更して即時保存し、警告ラインは専用の保存操作、読込元変更は次回の取り込みから適用する。ログ取り込みの許可は、許可済みならボタンで即時取り消し（次回起動から反映）、未許可なら許諾画面を再表示して許可後に今回の取り込みを開始する。保存済み変更をmodal closeで取り消す機能ではない。
 - 容量表示は設定警告ラインが10 GiB以上ならGB、それ未満ならMB。90%超で警告色、bar幅を0〜100%へ制限する。警告は自動削除/保存拒否/空き容量予約ではない。
 - 手動archive選択は全選択/解除、個別toggle、Shift範囲追加、Ctrl/Meta個別toggle、drag選択/解除、keyboard toggleを扱う。
 - viewerの本文分類は先頭形式と既知イベントに限定し、入退室はOnPlayerJoined/OnPlayerLeft、ワールドはEntering Room/Successfully joined room/OnLeftRoomを対象とする。初期化・ロード完了・音声処理を入退室やワールドに含めない。形式の時刻・区切りは通常色、エラー・警告・デバッグはlevelの語だけを色付けし、形式のない行は1行全体をデバッグ扱いとする。

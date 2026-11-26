@@ -48,6 +48,7 @@ function App() {
   const [appToUnregister, setAppToUnregister] = useState<AppCard | null>(null);
   const [isUnregistering, setIsUnregistering] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  const [isStartupImportConsentOpen, setIsStartupImportConsentOpen] = useState(false);
   const startupImportInitialCheckCompletedRef = useRef(false);
   const startupImportSettingsErrorShownRef = useRef(false);
 
@@ -160,23 +161,24 @@ function App() {
     }
   };
 
-  /** 初回確認で許可された場合は、設定保存後に今回分のログ取り込みを開始する。 */
+  /** 許可を保存した場合は、確認画面を閉じて今回分の取り込みを開始する。 */
   const handleStartupImportConsent = async (enabled: boolean) => {
     const isSaved = await persistStartupImportPreference(enabled);
-    if (isSaved && enabled) await handleStartupImport();
+    if (!isSaved) return;
+    setIsStartupImportConsentOpen(false);
+    if (enabled) await handleStartupImport();
   };
 
-  /** 設定画面から次回以降の起動時ログ取り込みを切り替える。 */
+  /** 許可済みなら取り消し、未許可なら取り込みの説明と許諾画面を開く。 */
   const handleToggleStartupImport = async () => {
-    const shouldEnable = !(startupImportSettings?.enabled ?? false);
-    const isSaved = await persistStartupImportPreference(shouldEnable);
-    if (isSaved) {
-      addToast(
-        shouldEnable
-          ? getMsg('App.startupImportEnabled')
-          : getMsg('App.startupImportDisabled'),
-      );
+    if (!startupImportSettings) return;
+    if (!startupImportSettings.enabled) {
+      setIsSettingsModalOpen(false);
+      setIsStartupImportConsentOpen(true);
+      return;
     }
+    const isSaved = await persistStartupImportPreference(false);
+    if (isSaved) addToast(getMsg('App.startupImportDisabled'));
   };
 
   /** 読込元を選択して保存する。反映は次回の取り込み開始時から行う。 */
@@ -352,7 +354,7 @@ function App() {
         <SettingsModal
           onClose={() => { setIsSettingsModalOpen(false); }}
         >
-          <SettingsControls themeMode={themeMode} archiveLimitDraft={archiveLimitDraft} isStartupEnabledDraft={isStartupEnabledDraft} isStartupImportEnabled={startupImportSettings?.enabled ?? false} isStartupImportLoading={ isStartupImportSettingsLoading || isStartupImportPreferenceSaving } sourceLogPath={startupImportSettings?.source_log_path ?? ''} logArchivePath={startupImportSettings?.log_archive_path ?? ''} databasePath={startupImportSettings?.database_path ?? ''} isDataLocationLoading={isStartupImportSettingsLoading} isSourceLogChangeDisabled={isChangingSourceLogDirectory || isStartupImportPreferenceSaving || startupImportSettings === null} onChangeSourceLogDirectory={() => {
+          <SettingsControls themeMode={themeMode} archiveLimitDraft={archiveLimitDraft} isStartupEnabledDraft={isStartupEnabledDraft} isStartupImportEnabled={startupImportSettings?.enabled ?? false} isStartupImportLoading={ isStartupImportSettingsLoading || isStartupImportPreferenceSaving } isStartupImportUnavailable={ !isStartupImportSettingsLoading && startupImportSettings === null } sourceLogPath={startupImportSettings?.source_log_path ?? ''} logArchivePath={startupImportSettings?.log_archive_path ?? ''} databasePath={startupImportSettings?.database_path ?? ''} isDataLocationLoading={isStartupImportSettingsLoading} isSourceLogChangeDisabled={isChangingSourceLogDirectory || isStartupImportPreferenceSaving || startupImportSettings === null} onChangeSourceLogDirectory={() => {
               void handleChangeSourceLogDirectory();
             }} onThemeModeChange={handleThemeChange} onArchiveLimitDraftChange={setArchiveLimitDraft} onSaveArchiveLimit={() => {
               void handleSaveArchiveLimit();
@@ -364,7 +366,7 @@ function App() {
         </SettingsModal>
       )}
 
-      {startupImportSettings && !startupImportSettings.preference_set && (
+      {startupImportSettings && (!startupImportSettings.preference_set || isStartupImportConsentOpen) && (
         <StartupImportConsentDialog
           sourceLogPath={startupImportSettings.source_log_path}
           logArchivePath={startupImportSettings.log_archive_path}

@@ -445,6 +445,30 @@ mod tests {
         );
     }
 
+    #[test]
+    fn sync_plan_skips_same_size_different_content_and_longer_non_prefix() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("output_log_2025-04-30.txt");
+        let archive_dir = dir.path().join("archive");
+        fs::create_dir(&archive_dir).unwrap();
+
+        let original = "original content\n";
+        fs::write(&src, original).unwrap();
+        let archive_path = archive_dir.join("output_log_2025-04-30.txt.tar.zst");
+        compress_single_file(&src, &archive_path).unwrap();
+
+        // 同サイズだが内容が異なる場合は旧アーカイブを保持してスキップする。
+        let same_size_diff = "modified content\n";
+        assert_eq!(original.len(), same_size_diff.len());
+        fs::write(&src, same_size_diff).unwrap();
+        assert!(build_archive_sync_plan(&src, &archive_dir).unwrap().is_none());
+
+        // サイズが増えても既存本文が prefix でなければ旧アーカイブを保持してスキップする。
+        fs::write(&src, "modified content extended\n").unwrap();
+        assert!(build_archive_sync_plan(&src, &archive_dir).unwrap().is_none());
+        assert_single_archived_log(&archive_path, "output_log_2025-04-30.txt", original.as_bytes());
+    }
+
     // ── encode_log_level_u8 / encode_log_category_u8 (純粋: フロントエンド定数と同期) ──
 
     #[test]
@@ -519,6 +543,31 @@ mod tests {
         assert_eq!(highlighted_text(title, &resolve_video_highlight(title, false).unwrap()), "日本語の動画");
         assert_eq!(classify_text_category("2026.10.22 12:00:00 Debug - [USharpVideo] Failed to load https://example.com/watch"), None);
         assert_eq!(classify_text_category("2026.10.22 12:00:00 Debug - [VRC Camera] Took screenshot to: C:/Photo/VRChat_2026_3840x2160.png"), Some("photo"));
+    }
+
+    #[test]
+    fn vvmw_playback_deduplicates_resends_and_protv_highlights_title_continuation() {
+        let mut vvmw = VvmwPlaybackContext::default();
+        let play_line = "[VVMW] Deserialized: Player=1, State=2, Time=0, Speed=1, URL(PC)=https://example.com/v1, URL(Quest)=https://example.com/v1";
+        let pause_line = "[VVMW] Deserialized: Player=1, State=3, Time=10, Speed=1, URL(PC)=https://example.com/v1, URL(Quest)=https://example.com/v1";
+        assert!(vvmw.observe(play_line));
+        assert_eq!(highlighted_text(play_line, &resolve_video_highlight(play_line, false).unwrap()), "https://example.com/v1");
+        // 同一動画の状態再送と一時停止後の再開再送は重複強調しない。
+        assert!(!vvmw.observe(play_line));
+        assert!(!vvmw.observe(pause_line));
+        assert!(!vvmw.observe(play_line));
+        // 退室で再生済み管理を解除した後は再び最初の再生行を強調する。
+        assert!(!vvmw.observe("[Behaviour] OnLeftRoom"));
+        assert!(vvmw.observe(play_line));
+
+        // ProTV の Deserialization Changes 直後の継続行だけ新タイトルを強調する。
+        let mut titles = VideoTitleContext::default();
+        assert!(titles.highlight("  Title change Old -> Orphan", None).is_none());
+        let header_body = "[AT\tTVManager (Main)] Deserialization Changes";
+        assert!(titles.highlight(&format!("2026.10.22 12:00:00 Log - {header_body}"), Some(header_body)).is_none());
+        let cont = "  Title change Old Title -> 新しい動画タイトル";
+        let range = titles.highlight(cont, None).unwrap();
+        assert_eq!(highlighted_text(cont, &range), "新しい動画タイトル");
     }
 
     #[test]

@@ -139,6 +139,7 @@ interface SettingsControlsProps {
   isStartupEnabledDraft: boolean;
   isStartupImportEnabled: boolean;
   isStartupImportLoading: boolean;
+  isStartupImportUnavailable?: boolean;
   sourceLogPath: string;
   logArchivePath: string;
   databasePath: string;
@@ -180,7 +181,14 @@ function SettingSwitch(props: SettingSwitchProps) {
 
 /** 設定を用途別の単一列にまとめ、各項目の説明と操作を対応付けて描画する。 */
 export function SettingsControls(props: SettingsControlsProps) {
-  const { themeMode, archiveLimitDraft, isStartupEnabledDraft, isStartupImportEnabled, isStartupImportLoading, sourceLogPath, logArchivePath, databasePath, isDataLocationLoading, isSourceLogChangeDisabled, onChangeSourceLogDirectory, onThemeModeChange, onArchiveLimitDraftChange, onSaveArchiveLimit, onToggleStartup, onToggleStartupImport } = props;
+  const { themeMode, archiveLimitDraft, isStartupEnabledDraft, isStartupImportEnabled, isStartupImportLoading, isStartupImportUnavailable = false, sourceLogPath, logArchivePath, databasePath, isDataLocationLoading, isSourceLogChangeDisabled, onChangeSourceLogDirectory, onThemeModeChange, onArchiveLimitDraftChange, onSaveArchiveLimit, onToggleStartup, onToggleStartupImport } = props;
+  const startupImportDescriptionKey = isStartupImportLoading
+    ? 'common.loading'
+    : isStartupImportUnavailable
+      ? 'SettingsControls.startupImportUnavailable'
+      : isStartupImportEnabled
+        ? 'SettingsControls.startupImportDescription'
+        : 'SettingsControls.startupImportNotAllowed';
 
   return (
     <div className={styles.settingsRoot}>
@@ -207,19 +215,19 @@ export function SettingsControls(props: SettingsControlsProps) {
             </div>
             <SettingSwitch id="windows-startup" isChecked={isStartupEnabledDraft} labelledBy="windows-startup-label" describedBy="windows-startup-description" onChange={onToggleStartup} />
           </div>
-          <div className={styles.settingRow}>
-            <div className={styles.settingCopy}>
-              <span id="startup-import-label" className={styles.settingName}>{getMsg('SettingsControls.startupImport')}</span>
-              <p id="startup-import-description" className={styles.settingDescription}>{getMsg('SettingsControls.startupImportDescription')}</p>
-            </div>
-            <SettingSwitch id="startup-import" isChecked={isStartupImportEnabled} isDisabled={isStartupImportLoading} labelledBy="startup-import-label" describedBy="startup-import-description" onChange={onToggleStartupImport} />
-          </div>
         </div>
       </section>
 
       <section className={styles.section} aria-labelledby="storage-settings-title">
         <h3 id="storage-settings-title" className={styles.sectionTitle}>{getMsg('SettingsControls.storage')}</h3>
         <div className={styles.settingGroup}>
+          <div className={styles.settingRow}>
+            <div className={styles.settingCopy}>
+              <span className={styles.settingName}>{getMsg('SettingsControls.startupImport')}</span>
+              <p id="log-import-permission-description" className={styles.settingDescription}>{getMsg(startupImportDescriptionKey)}</p>
+            </div>
+            <button type="button" className={`${shared.btn} ${styles.saveButton}`} disabled={isStartupImportLoading || isStartupImportUnavailable} aria-describedby="log-import-permission-description" onClick={onToggleStartupImport}>{getMsg(isStartupImportEnabled ? 'SettingsControls.revokeImportConsent' : 'SettingsControls.reviewImportConsent')}</button>
+          </div>
           <div className={styles.settingRow}>
             <div className={styles.settingCopy}>
               <label className={styles.settingName} htmlFor="archive-limit-mb">{getMsg('SettingsControls.capacityWarning')}</label>

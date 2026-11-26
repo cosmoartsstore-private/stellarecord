@@ -1,5 +1,6 @@
 import { loadManagementSettings, loadStartupImportSettings } from '../../features/settings/services/settingsService';
 import { listen } from '@tauri-apps/api/event';
+import { getMsg } from '../../messages/getMsg';
 import { beginPickerBoundary, observeNextPickerResult, pickerResults, viewerFailures, viewerStarts, releaseStreamLock } from '../../test/native-ipc/picker-boundary';
 import type { LogViewerChunk } from '../../features/archive/models/types';
 import expectedLightLogo from '../../assets/logo-light.png';
@@ -10,14 +11,37 @@ interface UiProbeInputs { database_path: string; source_log_path: string; log_ar
 const checks: string[] = [];
 const viewerDoneSessions: string[] = [];
 const viewerChunks: { session_id: string; rows: number; first: string; last: string }[] = [];
+let analyzeFinishedCount = 0;
+const analyzeFinishedWaiters: (() => void)[] = [];
 let isFinished = false;
 let isNativePickerEnabled = false;
+let unlistenObservedAnalyzeFinished: (() => void) | undefined;
 let unlistenObservedDone: (() => void) | undefined;
 let unlistenObservedChunk: (() => void) | undefined;
+
+function waitForAnalyzeFinished(targetCount: number): Promise<void> {
+  if (analyzeFinishedCount >= targetCount) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const checkCount = () => {
+      if (analyzeFinishedCount < targetCount) return;
+      window.clearTimeout(timeout);
+      const index = analyzeFinishedWaiters.indexOf(checkCount);
+      if (index !== -1) analyzeFinishedWaiters.splice(index, 1);
+      resolve();
+    };
+    const timeout = window.setTimeout(() => {
+      const index = analyzeFinishedWaiters.indexOf(checkCount);
+      if (index !== -1) analyzeFinishedWaiters.splice(index, 1);
+      reject(new Error(`再許可後の即時取り込み完了を確認できません: finished=${String(analyzeFinishedCount)}`));
+    }, 10000);
+    analyzeFinishedWaiters.push(checkCount);
+  });
+}
 
 /** 本体の入口を実Browserで起動し、DOM操作・表示・実IPCの結果を専用titleへ返す。 */
 function finish(ok: boolean, error = '') {
   if (isFinished) return;
+  unlistenObservedAnalyzeFinished?.(); unlistenObservedAnalyzeFinished = undefined;
   unlistenObservedDone?.(); unlistenObservedDone = undefined;
   unlistenObservedChunk?.(); unlistenObservedChunk = undefined;
   isFinished = true; document.title = 'STELLA_NATIVE_IPC_RESULT:' + JSON.stringify({ ok, error, checks, picker_results: pickerResults, viewer_failures: viewerFailures, viewer_starts: viewerStarts, viewer_done_sessions: viewerDoneSessions, viewer_chunks: viewerChunks });
@@ -80,6 +104,10 @@ async function run() {
   const input = JSON.parse(inputText) as UiProbeInputs;
   isNativePickerEnabled = input.native_picker;
   if (input.native_picker) beginPickerBoundary(input.external_paths, input.external_stream_lock);
+  unlistenObservedAnalyzeFinished = await listen('analyze-finished', () => {
+    analyzeFinishedCount += 1;
+    for (const waiter of [...analyzeFinishedWaiters]) waiter();
+  });
   if (input.external_stream_lock || input.external_stream_partial) unlistenObservedDone = await listen<string>('log_viewer_done', event => { viewerDoneSessions.push(event.payload); });
   if (input.external_stream_partial) unlistenObservedChunk = await listen<LogViewerChunk>('log_viewer_chunk', event => {
     const chunk = event.payload; const rows = chunk.raw_lines.length;
@@ -93,7 +121,7 @@ async function run() {
     assert(document.querySelector('.stella-record-root'), '本体のAppが描画されていません。');
     assert(Array.from(document.styleSheets).some(sheet => sheet.href?.endsWith('/browser-probe.css') && sheet.cssRules.length > 0), '本体のCSSが適用されていません。');
     assert(consent.textContent.includes(input.database_path) && consent.textContent.includes(input.log_archive_path), '専用Dataの保存先が表示されていません。');
-    await clickButton('自動で取り込まない', consent); await waitFor('初回確認の終了', () => dialogRemoved('startup-import-title'));
+    await clickButton(getMsg('StartupImportConsent.decline'), consent); await waitFor('初回確認の終了', () => dialogRemoved('startup-import-title'));
     equal(await loadStartupImportSettings(), { enabled: false, preference_set: true, source_log_path: input.source_log_path, log_archive_path: input.log_archive_path, database_path: input.database_path }, '読込拒否の永続化');
     const navigation = document.querySelector('nav'); assert(navigation, 'メインnavがありません。');
     assert(document.querySelector('.stella-record-root.light-theme'), '初期themeがlightではありません。');
@@ -134,17 +162,23 @@ async function run() {
     await decodedImage(navigation, 'STELLA RECORD', expectedDarkLogo);
     await chooseTheme('light'); await decodedImage(navigation, 'STELLA RECORD', expectedLightLogo);
     await chooseTheme('dark');
-    const toggle = document.getElementById('startup-import'); assert(toggle instanceof HTMLInputElement && !toggle.disabled && !toggle.checked, '初期の自動取込状態が異なります。');
-    toggle.click(); await waitFor('自動取込を許可', () => toggle.checked && !toggle.disabled && textExists(document, '次回のアプリ起動からログを自動で取り込みます') ? true : undefined);
+    assert(textExists(settings, getMsg('SettingsControls.startupImportNotAllowed')), '初期の取込未許可表示が異なります。');
+    const finishedBeforeAllow = analyzeFinishedCount;
+    await clickButton(getMsg('SettingsControls.reviewImportConsent'), settings);
+    await waitFor('許諾再表示のため設定を閉じる', () => dialogRemoved('settings-title'));
+    const reconsent = await waitFor('設定からの許諾画面再表示', () => openDialog('startup-import-title'));
+    await clickButton(getMsg('StartupImportConsent.allow'), reconsent);
+    await waitFor('再許可の完了', () => dialogRemoved('startup-import-title'));
+    await waitForAnalyzeFinished(finishedBeforeAllow + 1);
     assert((await loadStartupImportSettings()).enabled, '許可が保存されていません。');
-    toggle.click(); await waitFor('自動取込を無効化', () => !toggle.checked && !toggle.disabled && textExists(document, 'ログの自動取り込みをオフにしました') ? true : undefined);
+    await clickButton(getMsg('common.settings')); const reopened = await waitFor('設定の再表示', () => openDialog('settings-title'));
+    assert(textExists(reopened, getMsg('SettingsControls.startupImportDescription')), '許可済み表示が反映されていません。');
+    await clickButton(getMsg('SettingsControls.revokeImportConsent'), reopened);
+    await waitFor('取込許可の取り消し', () => textExists(reopened, getMsg('SettingsControls.startupImportNotAllowed')) && textExists(reopened, getMsg('App.startupImportDisabled')) ? true : undefined);
     assert(!(await loadStartupImportSettings()).enabled, '無効化が保存されていません。');
-    // close()の直後にはonCloseとAppのunmountが未完了のため、旧dialogの除去まで待って再操作する。
-    await clickButton('設定を閉じる', settings); await waitFor('設定を閉じる', () => dialogRemoved('settings-title'));
-    await clickButton('設定'); const reopened = await waitFor('設定の再表示', () => openDialog('settings-title'));
     equal(document.querySelector<HTMLInputElement>('#archive-limit-mb')?.value, '512', '再表示時の容量');
-    equal(document.querySelector<HTMLButtonElement>('#theme-mode')?.textContent.trim(), 'ダーク', '再表示時のテーマ');
-    await clickButton('設定を閉じる', reopened); await waitFor('設定の終了', () => dialogRemoved('settings-title'));
+    equal(document.querySelector<HTMLButtonElement>('#theme-mode')?.textContent.trim(), getMsg('SettingsControls.darkTheme'), '再表示時のテーマ');
+    await clickButton(getMsg('SettingsModal.close'), reopened); await waitFor('設定の終了', () => dialogRemoved('settings-title'));
     await clickButton('クレジット'); const credit = await waitFor('credit dialog', () => openDialog('credit-title'));
     await decodedImage(credit, 'STELLA RECORD', expectedDarkLogo);
     await decodedImage(credit, 'ぷらねっと', expectedAvatar);
@@ -181,6 +215,10 @@ async function run() {
       await waitFor(`DB並べ替え結果: ${expected}`, () => document.querySelector('thead th')?.getAttribute('aria-sort') === expected && Array.from(document.querySelectorAll('tbody td')).some(cell => cell.textContent === 'Owned World') ? true : undefined);
     }
     await clickButton('apps'); await waitFor('登録解除したDB行', () => textExists(document, '0 件') && textExists(document, 'データはありません') ? true : undefined);
+    for (const columnLabel of ['IDで並べ替え', '登録日時で並べ替え']) {
+      await clickButton(columnLabel);
+      await waitFor(`appsの並べ替え完了: ${columnLabel}`, () => Array.from(document.querySelectorAll('thead th')).some(header => header.getAttribute('aria-sort') === 'ascending') && !textExists(document, getMsg('DatabaseState.tableLoadFailed')) ? true : undefined);
+    }
   });
   if (input.native_picker) {
     await clickButton('解析', document.querySelector('nav') ?? document); await clickButton('ログを開く');

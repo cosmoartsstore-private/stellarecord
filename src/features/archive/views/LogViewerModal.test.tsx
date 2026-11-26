@@ -9,6 +9,7 @@ beforeEach(() => {
   // jsdomのlayout境界だけを補い、productionのvirtualizerと絞り込みを実行する。
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(400);
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(800);
+  HTMLElement.prototype.scrollTo = vi.fn();
 });
 afterEach(cleanup);
 function props() {
@@ -150,5 +151,65 @@ describe('LogViewerModal', () => {
     fireEvent.click(screen.getByRole('button', { name: '通知' }));
     expect(screen.getByText('0 / 2 行')).toBeTruthy();
     expect(screen.queryByText('分類なし')).toBeNull();
+  });
+
+  it('ログ内検索は大文字小文字を区別せず前後巡回し、フィルター解除・Escape解除・ファイル切替初期化を行う', () => {
+    const input = props();
+    const searchableData = {
+      ...input.logViewerData,
+      raw_lines: [
+        '2026.10.22 12:00:00 Log - World Alpha',
+        '2026.10.22 12:00:01 Warning - warning alpha',
+        '2026.10.22 12:00:02 Error - error line',
+        '2026.10.22 12:00:03 Debug - debug ALPHA',
+      ],
+      levels: [1, 2, 3, 4],
+      categories: [1, 0, 0, 0],
+      highlights: [null, null, null, null],
+    };
+    const { rerender } = render(<LogViewerModal {...input} logViewerData={searchableData} />);
+    const dialog = screen.getByRole('dialog');
+    const searchInput = screen.getByRole<HTMLInputElement>('searchbox', { name: 'ログ内を検索' });
+    const searchButton = screen.getByRole<HTMLButtonElement>('button', { name: '検索' });
+    expect(searchButton.disabled).toBe(true);
+
+    // フィルター適用中に検索一致行へ移動するとフィルターが解除される
+    fireEvent.click(screen.getByRole('button', { name: 'エラー' }));
+    expect(screen.getByText('1 / 4 行')).toBeTruthy();
+
+    fireEvent.keyDown(dialog, { key: 'f', ctrlKey: true });
+    expect(document.activeElement).toBe(searchInput);
+
+    fireEvent.change(searchInput, { target: { value: '  aLpHa ' } });
+    expect(searchButton.disabled).toBe(false);
+    fireEvent.click(searchButton);
+    expect(screen.getByRole('status').textContent).toBe('1 / 3');
+    expect(screen.getByText('4 行')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'エラー' }).getAttribute('aria-pressed')).toBe('false');
+
+    // F3 / Shift+F3 / Shift+Enter で先頭・末尾を巡回する
+    fireEvent.keyDown(dialog, { key: 'F3' });
+    expect(screen.getByRole('status').textContent).toBe('2 / 3');
+    fireEvent.keyDown(dialog, { key: 'F3' });
+    expect(screen.getByRole('status').textContent).toBe('3 / 3');
+    fireEvent.keyDown(dialog, { key: 'F3' });
+    expect(screen.getByRole('status').textContent).toBe('1 / 3');
+    fireEvent.keyDown(searchInput, { key: 'Enter', shiftKey: true });
+    expect(screen.getByRole('status').textContent).toBe('3 / 3');
+    fireEvent.keyDown(dialog, { key: 'F3', shiftKey: true });
+    expect(screen.getByRole('status').textContent).toBe('2 / 3');
+
+    // Escape で検索文字と結果をクリアする
+    fireEvent.keyDown(searchInput, { key: 'Escape' });
+    expect(searchInput.value).toBe('');
+    expect(screen.getByRole('status').textContent).toBe('');
+
+    // 0件一致時は「0件」を表示し、ファイル切替で検索状態が初期化される
+    fireEvent.change(searchInput, { target: { value: '存在しない語句' } });
+    fireEvent.click(searchButton);
+    expect(screen.getByRole('status').textContent).toBe('0件');
+    rerender(<LogViewerModal {...input} logViewerData={{ ...searchableData, archive_name: 'archive-b' }} />);
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'ログ内を検索' }).value).toBe('');
+    expect(screen.getByRole('status').textContent).toBe('');
   });
 });

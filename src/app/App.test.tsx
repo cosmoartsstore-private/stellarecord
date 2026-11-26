@@ -6,6 +6,7 @@ import { getVersion } from '@tauri-apps/api/app';
 import * as ReactDOM from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StartupImportSettings } from '../features/settings/models/types';
+import { getMsg } from '../messages/getMsg';
 import { installDialogBoundary } from '../test/dialog';
 import App from './App';
 
@@ -223,29 +224,43 @@ describe('Appの画面からnative commandへの接続', () => {
     expect(invoke).toHaveBeenLastCalledWith('save_management_settings', { startupEnabled: true, archiveLimitMb: 1200 });
     await toggle('自動起動');
     expect(invoke).toHaveBeenLastCalledWith('save_management_settings', { startupEnabled: false, archiveLimitMb: 1200 });
-    await toggle('ログの自動取り込み');
-    expect(invoke).toHaveBeenCalledWith('save_startup_import_preference', { enabled: true });
-    expect(invoke).not.toHaveBeenCalledWith('launch_startup_archive_import');
-    await toggle('ログの自動取り込み');
+    await clickDialog(getMsg('SettingsControls.reviewImportConsent'));
+    expect(screen.getByRole('dialog', { name: getMsg('StartupImportConsent.title') })).toBeTruthy();
+    await clickDialog(getMsg('StartupImportConsent.decline'));
     expect(invoke).toHaveBeenCalledWith('save_startup_import_preference', { enabled: false });
-    await click('設定を閉じる');
+    expect(invoke).not.toHaveBeenCalledWith('launch_startup_archive_import');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await click(getMsg('common.settings'));
+    await clickDialog(getMsg('SettingsControls.reviewImportConsent'));
+    await clickDialog(getMsg('StartupImportConsent.allow'));
+    expect(invoke).toHaveBeenCalledWith('save_startup_import_preference', { enabled: true });
+    expect(vi.mocked(invoke).mock.calls.filter(([name]) => name === 'launch_startup_archive_import')).toHaveLength(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await click(getMsg('common.settings'));
+    await clickDialog(getMsg('SettingsControls.revokeImportConsent'));
+    expect(invoke).toHaveBeenCalledWith('save_startup_import_preference', { enabled: false });
+    expect(screen.getByText(getMsg('App.startupImportDisabled'))).toBeTruthy();
+    expect(vi.mocked(invoke).mock.calls.filter(([name]) => name === 'launch_startup_archive_import')).toHaveLength(1);
+    await click(getMsg('SettingsModal.close'));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('設定保存失敗を画面へ通知し、下書きと実際の保存状態を混同しない', async () => {
-    await mount(); await click('設定'); faults.add('save_management_settings');
+    startup.enabled = true;
+    await mount(); await click(getMsg('common.settings')); faults.add('save_management_settings');
     await toggle('自動起動');
-    expect(screen.getByText('設定を保存できませんでした')).toBeTruthy();
+    expect(screen.getByText(getMsg('App.settingsSaveFailed'))).toBeTruthy();
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: '自動起動' }).checked).toBe(false);
     await click('保存');
-    expect(screen.getAllByText('設定を保存できませんでした')).toHaveLength(2);
+    expect(screen.getAllByText(getMsg('App.settingsSaveFailed'))).toHaveLength(2);
     const dialog = screen.getByRole('dialog');
     const notification = within(dialog).getByRole('status');
     expect(notification.getAttribute('aria-live')).toBe('polite');
-    expect(within(notification).getAllByText('設定を保存できませんでした')).toHaveLength(2);
+    expect(within(notification).getAllByText(getMsg('App.settingsSaveFailed'))).toHaveLength(2);
     faults.add('save_startup_import_preference');
-    await toggle('ログの自動取り込み');
-    expect(screen.getByText('自動取り込みの設定を保存できませんでした')).toBeTruthy();
+    await clickDialog(getMsg('SettingsControls.revokeImportConsent'));
+    expect(screen.getByText(getMsg('App.startupImportSettingSaveFailed'))).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: getMsg('SettingsControls.revokeImportConsent') })).toBeTruthy();
   });
 
   it('容量下書きは保存操作まで確定せず、自動起動の切替後も入力を保持する', async () => {
@@ -267,7 +282,7 @@ describe('Appの画面からnative commandへの接続', () => {
   it.each([true, false])('初回回答%sを保存し、今回の取り込みは許可時に1回だけ開始する', async (enabled) => {
     startup.preference_set = false;
     await mount();
-    await click(enabled ? '自動で取り込む' : '自動で取り込まない');
+    await click(enabled ? getMsg('StartupImportConsent.allow') : getMsg('StartupImportConsent.decline'));
     expect(invoke).toHaveBeenCalledWith('save_startup_import_preference', { enabled });
     expect(vi.mocked(invoke).mock.calls.filter(([name]) => name === 'launch_startup_archive_import')).toHaveLength(enabled ? 1 : 0);
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -279,14 +294,14 @@ describe('Appの画面からnative commandへの接続', () => {
     startup.preference_set = false;
     faults.add('save_startup_import_preference');
     await mount();
-    await click('自動で取り込む');
-    expect(screen.getByRole('dialog', { name: 'ログの自動取り込み' })).toBeTruthy();
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: '自動で取り込む' }).disabled).toBe(false);
-    expect(screen.getByText('自動取り込みの設定を保存できませんでした')).toBeTruthy();
+    await click(getMsg('StartupImportConsent.allow'));
+    expect(screen.getByRole('dialog', { name: getMsg('StartupImportConsent.title') })).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: getMsg('StartupImportConsent.allow') }).disabled).toBe(false);
+    expect(screen.getByText(getMsg('App.startupImportSettingSaveFailed'))).toBeTruthy();
     expect(invoke).toHaveBeenCalledWith('save_startup_import_preference', { enabled: true });
     expect(vi.mocked(invoke).mock.calls.filter(([name]) => name === 'launch_startup_archive_import')).toHaveLength(0);
     faults.delete('save_startup_import_preference');
-    await click('自動で取り込む');
+    await click(getMsg('StartupImportConsent.allow'));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(vi.mocked(invoke).mock.calls.filter(([name]) => name === 'save_startup_import_preference')).toHaveLength(2);
     expect(vi.mocked(invoke).mock.calls.filter(([name]) => name === 'launch_startup_archive_import')).toHaveLength(1);
@@ -294,17 +309,22 @@ describe('Appの画面からnative commandへの接続', () => {
     expect(vi.mocked(invoke).mock.calls.filter(([name]) => name === 'launch_startup_archive_import')).toHaveLength(1);
   });
 
-  it('許可済みの起動時取り込み失敗と保存先取得失敗を別の通知として1回表示する', async () => {
+  it('許可済みの起動時取り込み失敗と保存先取得失敗を別の通知として1回表示し、設定画面で取得不可を示す', async () => {
     startup.enabled = true; faults.add('launch_startup_archive_import');
     await mount();
-    expect(screen.getByText('起動時取り込みを開始できませんでした')).toBeTruthy();
-    await click('設定'); await click('設定を閉じる');
+    expect(screen.getByText(getMsg('App.startupImportFailed'))).toBeTruthy();
+    await click(getMsg('common.settings')); await click(getMsg('SettingsModal.close'));
     expect(vi.mocked(invoke).mock.calls.filter(([name]) => name === 'launch_startup_archive_import')).toHaveLength(1);
     cleanup(); faults.add('get_startup_import_settings');
     await mount();
-    expect(screen.getAllByText('読み込み元と保存先を取得できませんでした')).toHaveLength(1);
-    await click('設定');
-    expect(screen.getAllByText('読み込み元と保存先を取得できませんでした')).toHaveLength(1);
+    expect(screen.getAllByText(getMsg('App.dataLocationsLoadFailed'))).toHaveLength(1);
+    await click(getMsg('common.settings'));
+    expect(screen.getAllByText(getMsg('App.dataLocationsLoadFailed'))).toHaveLength(1);
+    const settingsDialog = screen.getByRole('dialog', { name: getMsg('common.settings') });
+    expect(within(settingsDialog).getByText(getMsg('SettingsControls.startupImportUnavailable'))).toBeTruthy();
+    expect(within(settingsDialog).queryByText(getMsg('common.loading'))).toBeNull();
+    expect(within(settingsDialog).getByRole<HTMLButtonElement>('button', { name: getMsg('SettingsControls.reviewImportConsent') }).disabled).toBe(true);
+    expect(within(settingsDialog).getByRole<HTMLButtonElement>('button', { name: getMsg('DataLocations.changeSourceLogDirectory') }).disabled).toBe(true);
   });
 
   it('DBタブで実際のhookを使い、選択・ページ・sortをnativeへ渡す', async () => {
@@ -325,22 +345,22 @@ describe('Appの画面からnative commandへの接続', () => {
     expect(screen.getByText('D:\\日本語 ログ')).toBeTruthy();
     expect(screen.getByText(startup.log_archive_path)).toBeTruthy();
     expect(screen.getByText(startup.database_path)).toBeTruthy();
-    expect(screen.getByText('ログの読み込み元を変更しました。次回の取り込みから反映されます。')).toBeTruthy();
+    expect(screen.getByText(getMsg('App.sourceLogDirectoryChanged'))).toBeTruthy();
     expect(invoke).not.toHaveBeenCalledWith('save_startup_import_preference', expect.anything());
     expect(invoke).not.toHaveBeenCalledWith('launch_startup_archive_import');
-    await click('設定を閉じる'); await click('設定');
+    await click(getMsg('SettingsModal.close')); await click(getMsg('common.settings'));
     expect(screen.getByText('D:\\日本語 ログ')).toBeTruthy();
   });
 
   it('Polarisがない初回画面から読込元を選択しても、許可するまでは取り込まない', async () => {
     startup.preference_set = false; startup.source_log_path = '';
     await mount();
-    expect(screen.getByText('フォルダを選択してください')).toBeTruthy();
-    await click('ログの読み込み元を変更');
+    expect(screen.getByText(getMsg('DataLocations.sourceUnavailable'))).toBeTruthy();
+    await click(getMsg('DataLocations.changeSourceLogDirectory'));
     expect(screen.getByText('D:\\日本語 ログ')).toBeTruthy();
     expect(invoke).not.toHaveBeenCalledWith('launch_startup_archive_import');
-    expect(screen.getByRole('dialog', { name: 'ログの自動取り込み' })).toBeTruthy();
-    await click('自動で取り込む');
+    expect(screen.getByRole('dialog', { name: getMsg('StartupImportConsent.title') })).toBeTruthy();
+    await click(getMsg('StartupImportConsent.allow'));
     expect(invoke).toHaveBeenCalledWith('save_startup_import_preference', { enabled: true });
     expect(invoke).toHaveBeenCalledWith('launch_startup_archive_import');
   });
@@ -463,5 +483,52 @@ describe('Appの画面からnative commandへの接続', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     await click('元ログの削除');
     expect(screen.getByRole('button', { name: '1 件を削除' })).toBeTruthy();
+  });
+
+  it('ナビゲーションのテーマボタンで即時切り替えしてlocalStorageへ保存する', async () => {
+    await mount();
+    expect(document.querySelector('.stella-record-root.light-theme')).toBeTruthy();
+    await click(getMsg('App.switchTheme', { theme: getMsg('SettingsControls.darkTheme') }));
+    expect(document.querySelector('.stella-record-root.dark-theme')).toBeTruthy();
+    expect(window.localStorage.getItem('stella-record-theme')).toBe('dark');
+    await click(getMsg('App.switchTheme', { theme: getMsg('SettingsControls.lightTheme') }));
+    expect(document.querySelector('.stella-record-root.light-theme')).toBeTruthy();
+    expect(window.localStorage.getItem('stella-record-theme')).toBe('light');
+  });
+
+  it('登録解除の処理中は重複実行と閉じる操作を抑止し、完了後にモーダルを閉じる', async () => {
+    let finishUnregister: (() => void) | undefined;
+    const baseImpl = vi.mocked(invoke).getMockImplementation();
+    vi.mocked(invoke).mockImplementation((command, args) => {
+      if (command === 'unregister_app') {
+        return new Promise<void>((resolve) => {
+          finishUnregister = resolve;
+        });
+      }
+      return baseImpl ? baseImpl(command, args) : Promise.resolve(undefined);
+    });
+
+    await mount();
+    await click('Demo の登録を解除');
+    const dialog = screen.getByRole('dialog', { name: getMsg('UnregisterApp.title') });
+    await clickDialog(getMsg('UnregisterApp.confirm'));
+
+    const confirmBtn = within(dialog).getByRole<HTMLButtonElement>('button', { name: getMsg('UnregisterApp.confirm') });
+    const cancelBtn = within(dialog).getByRole<HTMLButtonElement>('button', { name: getMsg('common.cancel') });
+    expect(confirmBtn.disabled).toBe(true);
+    expect(cancelBtn.disabled).toBe(true);
+    fireEvent.click(confirmBtn);
+    expect(vi.mocked(invoke).mock.calls.filter(([name]) => name === 'unregister_app')).toHaveLength(1);
+    const cancelEvent = new Event('cancel', { bubbles: false, cancelable: true });
+    fireEvent(dialog, cancelEvent);
+    expect(cancelEvent.defaultPrevented).toBe(true);
+    fireEvent.mouseDown(dialog);
+    expect(screen.getByRole('dialog', { name: getMsg('UnregisterApp.title') })).toBeTruthy();
+
+    await act(async () => {
+      finishUnregister?.();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

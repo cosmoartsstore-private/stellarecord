@@ -66,9 +66,9 @@ StellaRecord は、指定したフォルダの VRChat ログを `.tar.zst` と S
 
 NSIS インストーラーを実行します。既定の配置は `%LOCALAPPDATA%\CosmoArtsStore\StellaRecord` です。current-user install とし、Program Files と Windows directory 配下は選択できません。
 
-更新・再インストールはインストーラーを再実行します。保存済みのDB・アーカイブの参照先と利用者設定を引き継ぎ、自動起動が有効なら現在の配置先を登録します。通常終了時に取込の自動取消し・完了待ちを行う独自処理はありません。
+更新・上書き導入はインストーラーを再実行します。既存本体がある状態での更新では保存済みの DB・アーカイブ・登録アプリ・保存先設定を引き継ぎ、自動起動が有効なら現在の配置先を登録します（`/UPDATE` を指定しない通常の再実行ではログ取り込みの許可のみ改めて確認します）。通常終了時に取込の自動取消し・完了待ちを行う独自処理はありません。
 
-通常のアンインストールではアプリ本体・同梱file・ショートカット・Windowsのアプリ一覧登録・自動起動登録を削除します。DBと登録app情報、アーカイブ、運用ログ、WebViewデータ、保存先を含むStellaRecord設定は残します。外部の `ArchivePath` / `DbPath` も削除せず、再インストール時に同じデータを参照できます。[保存寿命](docs/database.md#deletion-and-retention)と[導入・更新・削除](docs/tech-stack.md#installation-lifecycle)に詳細があります。
+通常のアンインストールではアプリ本体・同梱file・ショートカット・Windowsのアプリ一覧登録・自動起動登録に加え、DB・運用ログ・WebViewデータ・StellaRecord設定を削除します。再生成できない圧縮ログ（`Data/archive`）と外部の `ArchivePath` / `DbPath`、Polaris側の設定は残します。同じ既定フォルダへ再インストールすると残った圧縮ログを自動参照し、取り込み許可後に解析DBを再構築できます（ランチャー登録と設定は再設定します）。[保存寿命](docs/database.md#deletion-and-retention)と[導入・更新・削除](docs/tech-stack.md#installation-lifecycle)に詳細があります。
 
 ## Build and Test
 
@@ -131,7 +131,7 @@ archive と DB の明示保存先は registry の `ArchivePath` / `DbPath` を�
 ├─ Cargo.toml / Cargo.lock   Rust workspaceと依存
 ├─ package.json              Frontend・Tauri・検証command
 ├─ docs/                     機能・構造・保存・開発配布・操作体験サンプル
-└─ AGENT.md                  project-specific routing
+└─ AGENTS.md                 project-specific routing
 ```
 
 ## Documentation

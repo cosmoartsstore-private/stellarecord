@@ -14,7 +14,7 @@ interface StartupImportConsentDialogProps {
   onDecline: () => void;
 }
 
-/** 初回起動時に、ログ取り込みの保存先と継続実行について確認する。 */
+/** ログ取り込みの保存先と、今回および次回以降の自動実行について許可を求める。 */
 export function StartupImportConsentDialog(props: StartupImportConsentDialogProps) {
   const { sourceLogPath, logArchivePath, databasePath, isSaving, onChangeSourceLogDirectory, onAllow, onDecline } = props;
   const dialogRef = useModalDialog();
