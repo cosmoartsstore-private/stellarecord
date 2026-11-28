@@ -61,6 +61,31 @@ mod tests {
         assert_eq!(decode_log_line_lossy(b"line"), "line");
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn open_file_shared_read_reads_file_held_open_for_write() {
+        use std::io::Read;
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows::Win32::Storage::FileSystem::{FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE};
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("output_log_live.txt");
+        let mut writer = OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .share_mode(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0 | FILE_SHARE_DELETE.0)
+            .open(&path)
+            .unwrap();
+        writeln!(writer, "live vrchat log line").unwrap();
+        writer.flush().unwrap();
+
+        let mut reader = open_file_shared_read(&path).unwrap();
+        let mut content = String::new();
+        reader.read_to_string(&mut content).unwrap();
+        assert_eq!(content.trim_end(), "live vrchat log line");
+    }
+
     // ── レジストリ: get_component_install_dir ──
 
     /// テスト終了時にレジストリキーを自動削除する RAII ガード。

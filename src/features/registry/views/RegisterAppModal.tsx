@@ -1,18 +1,19 @@
 import { getMsg } from '../../../messages/getMsg';
 import { getFileNameFromPath } from '../../../shared/lib/pathUtils';
 import { useRef, useState } from 'react';
-import { closeDialog, useModalDialog } from '../../../shared/hooks/useModalDialog';
+import { closeDialog, preventDialogCancel, useModalDialog } from '../../../shared/hooks/useModalDialog';
 import shared from '../../../shared/styles/shared.module.css';
 import styles from './RegistrySection.module.css';
 import { extractExeDisplayName, pickExeFile } from '../services/registryService';
 
 interface RegisterAppModalProps {
+  isSubmitting?: boolean;
   onClose: () => void;
   onConfirm: (path: string, name: string, description: string) => void;
 }
 
 /** 外部アプリ（exe）の実行ファイルパス・表示名・説明を入力して登録するモーダル。 */
-export function RegisterAppModal({ onClose, onConfirm }: RegisterAppModalProps) {
+export function RegisterAppModal({ isSubmitting = false, onClose, onConfirm }: RegisterAppModalProps) {
   const [path, setPath] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -53,10 +54,10 @@ export function RegisterAppModal({ onClose, onConfirm }: RegisterAppModalProps) 
     }
   };
 
-  const canSubmit = path.length > 0 && name.trim().length > 0;
+  const canSubmit = !isSubmitting && path.length > 0 && name.trim().length > 0;
 
   return (
-    <dialog ref={dialogRef} className={shared.modalOverlay} aria-labelledby="register-app-title" aria-describedby="register-app-description" onClose={onClose}>
+    <dialog ref={dialogRef} className={shared.modalOverlay} aria-labelledby="register-app-title" aria-describedby="register-app-description" aria-busy={isSubmitting} onClose={onClose} onCancel={isSubmitting ? preventDialogCancel : undefined}>
       <div className={shared.modalContent}>
         <h3 id="register-app-title" tabIndex={-1} autoFocus>{getMsg('RegisterApp.title')}</h3>
         <p id="register-app-description">{getMsg('RegisterApp.description')}</p>
@@ -65,7 +66,7 @@ export function RegisterAppModal({ onClose, onConfirm }: RegisterAppModalProps) 
             <label htmlFor="register-app-executable">{getMsg('RegisterApp.executableLabel')}</label>
             <div className={styles.filePickerRow}>
               <input id="register-app-executable" type="text" className={styles.formInput} value={path} readOnly placeholder={getMsg('RegisterApp.executablePlaceholder')} />
-              <button type="button" className={shared.btn} onClick={() => {
+              <button type="button" className={shared.btn} disabled={isSubmitting} onClick={() => {
                   void handlePickFile();
                 }}>{getMsg('RegisterApp.browse')}</button>
             </div>
@@ -85,7 +86,7 @@ export function RegisterAppModal({ onClose, onConfirm }: RegisterAppModalProps) 
           </label>
         </div>
         <div className={shared.modalActions}>
-          <button type="button" className={shared.btn} onClick={closeDialog}>{getMsg('common.cancel')}</button>
+          <button type="button" className={shared.btn} disabled={isSubmitting} onClick={closeDialog}>{getMsg('common.cancel')}</button>
           <button type="button" className={`${shared.btn} ${shared.primary}`} disabled={!canSubmit} onClick={() => {
               onConfirm(path, name.trim(), description);
             }}>{getMsg('common.register')}</button>

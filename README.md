@@ -20,7 +20,7 @@ StellaRecord は、指定したフォルダの VRChat ログを `.tar.zst` と S
 
 ```text
 指定した読込元/output_log_*.txt（既定: Polaris/Data/archive）
-└─ StellaRecord.exe                  Tauri v2
+└─ Stellarecord.exe                  Tauri v2（製品名: StellaRecord）
    ├─ WebView2                       React / TypeScript
    │  └─ features                    views / viewmodels / services / models
    ├─ Rust                           IPC、圧縮、解析、Windows連携
@@ -99,15 +99,15 @@ CIはRustをWindows、FrontendをUbuntuで検証し、両jobでNode.js 24とnpm�
 
 ## Data and Privacy
 
-| Data             | Location                                                                | Purpose                                      |
-| ---------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
-| Source logs      | 設定した読込元（既定はPolarisの `<install>\Data\archive`）              | 圧縮・解析元。自動同期では削除しない         |
-| Archives         | StellaRecord の `<install>\Data\archive\*.tar.zst`                      | ログ本文の保管                               |
-| SQLite           | `<install>\Data\db\stellarecord.db`                                     | 解析情報と `apps`                            |
-| Application logs | `<install>\Data\logs\info-YYYY-MM.log`                                  | 障害調査用の WARN / ERROR                    |
-| Registry         | `HKCU\Software\CosmoArtsStore\StellaRecord`、`Polaris`、Windows Run key | 保存先、自動起動、起動時取込、容量警告ライン |
-| Theme            | localStorage `stella-record-theme`                                      | ライト / ダーク                              |
-| WebView data     | `<install>\Data\EBWebView`                                              | WebView2のローカルデータ                     |
+| Data             | Location                                                                | Purpose                                              |
+| ---------------- | ----------------------------------------------------------------------- | ---------------------------------------------------- |
+| Source logs      | 設定した読込元（既定はPolarisの `<install>\Data\archive`）              | 圧縮・解析元。自動同期では削除しない                 |
+| Archives         | StellaRecord の `<install>\Data\archive\*.tar.zst`                      | ログ本文の保管                                       |
+| SQLite           | `<install>\Data\db\stellarecord.db`                                     | 解析情報と `apps`                                    |
+| Application logs | `<install>\Data\logs\info-YYYY-MM.log`                                  | 障害調査用の WARN / ERROR                            |
+| Registry         | `HKCU\Software\CosmoArtsStore\StellaRecord`、`Polaris`、Windows Run key | 読込元、保存先、自動起動、起動時取込、容量警告ライン |
+| Theme            | localStorage `stella-record-theme`                                      | ライト / ダーク                                      |
+| WebView data     | `<install>\Data\EBWebView`                                              | WebView2のローカルデータ                             |
 
 archive と DB の明示保存先は registry の `ArchivePath` / `DbPath` を優先し、未指定時は `InstallLocation` 配下を使います。読込元は `SourceLogPath` を優先します。現在の exe の位置から保存先を推測しません。archiveは本文の保存物、解析行は再生成できるデータ、`apps`は利用者が付与した情報です。元ログ削除は明示確認した読込元のfileだけを変更し、登録解除はEXE本体を削除しません。[Storage and Ownership](docs/database.md#storage-and-ownership)に詳細があります。
 
@@ -122,16 +122,17 @@ archive と DB の明示保存先は registry の `ArchivePath` / `DbPath` を�
 ├─ src/
 │  ├─ app/                    画面ルート・初回確認・modal統括
 │  ├─ features/               analyze / archive / database / registry / settings
+│  ├─ messages/               画面文言リソース（messages.ja.properties / getMsg.ts）
 │  └─ shared/                 共通UI・hook・型・書式
 ├─ src-tauri/
 │  ├─ src/lib.rs              Tauri起動・IPC登録
 │  ├─ src/commands/           IPC・filesystem・設定・ランチャー
 │  ├─ src/analyze/            parser・friendship・schema・取込
+│  ├─ messages/               Rust側文言リソース（build時埋込）
 │  └─ windows/                NSIS template・hook
 ├─ Cargo.toml / Cargo.lock   Rust workspaceと依存
 ├─ package.json              Frontend・Tauri・検証command
-├─ docs/                     機能・構造・保存・開発配布・操作体験サンプル
-└─ AGENTS.md                 project-specific routing
+└─ docs/                     機能・構造・保存・開発配布・操作体験サンプル
 ```
 
 ## Documentation

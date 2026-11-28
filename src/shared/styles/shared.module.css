@@ -145,7 +145,6 @@
 
 .modalOverlay[open] {
   display: flex;
-  align-items: center;
   justify-content: center;
   animation: modal-overlay-in 0.25s ease-out forwards;
 }
@@ -175,6 +174,7 @@
   padding: 2rem;
   width: 100%;
   max-width: 540px;
+  margin: auto;
   box-shadow: var(--modal-shadow);
   border: 1px solid var(--modal-border);
   animation: modal-content-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;

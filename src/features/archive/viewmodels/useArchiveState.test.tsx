@@ -4,7 +4,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { listen } from '@tauri-apps/api/event';
 import type { EventCallback, UnlistenFn } from '@tauri-apps/api/event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LogViewerChunk, LogViewerMeta } from '../models/types';
+import type { ArchiveFileItem, LogViewerChunk, LogViewerMeta } from '../models/types';
 import {
   launchEnhancedImport,
   launchStartupArchiveImport,
@@ -408,5 +408,28 @@ describe('useArchiveState', () => {
     expect(result.current.isLogViewerLoaded).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
     for (const unlisten of unlisteners) expect(unlisten).toHaveBeenCalledOnce();
+  });
+
+  it('外部選択解除によるアーカイブ一覧再取得中はローディング状態になり、完了・失敗で解除する', async () => {
+    const pendingList = createDeferred<ArchiveFileItem[]>();
+    loadArchiveFilesMock.mockReturnValueOnce(pendingList.promise);
+    const { result } = renderHook(useArchiveState);
+
+    let clearPromise = Promise.resolve<ArchiveFileItem[]>([]);
+    act(() => { clearPromise = result.current.clearExternalLogFiles(); });
+    expect(result.current.isLogViewerLoading).toBe(true);
+
+    await act(async () => { pendingList.resolve([{ name: 'output_log_a.txt.tar.zst', size_bytes: 128 }]); await clearPromise; });
+    expect(result.current.isLogViewerLoading).toBe(false);
+    expect(result.current.archiveFiles).toEqual([{ name: 'output_log_a.txt.tar.zst', size_bytes: 128 }]);
+
+    const failingList = createDeferred<ArchiveFileItem[]>();
+    loadArchiveFilesMock.mockReturnValueOnce(failingList.promise);
+    let failPromise = Promise.resolve();
+    act(() => { failPromise = expect(result.current.clearExternalLogFiles()).rejects.toThrow('一覧失敗'); });
+    expect(result.current.isLogViewerLoading).toBe(true);
+
+    await act(async () => { failingList.reject(new Error('一覧失敗')); await failPromise; });
+    expect(result.current.isLogViewerLoading).toBe(false);
   });
 });

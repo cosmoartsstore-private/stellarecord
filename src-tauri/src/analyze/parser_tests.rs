@@ -98,6 +98,30 @@ mod tests {
         );
     }
 
+    #[test]
+    fn re_player_left_ignores_empty_parentheses() {
+        assert!(RE_PLAYER_LEFT.captures("[Behaviour] OnPlayerLeft GhostPlayer ()").is_none());
+    }
+
+    // ── RE_NOTIFICATION / is_notification_closing ──
+
+    #[test]
+    fn re_notification_accepts_empty_recipient_and_spaced_closing() {
+        let line = r#"Received Notification: <Notification from username:Alice, sender user id:usr_1111-2222 to  of type: friendRequest, id: frq_aaaa-bbbb-cccc-dddd-eeeeeeeeeeee, created at: 05/01/2026 12:34:56 UTC, details: {{}}, type:friendRequest, m seen:False, message: "よろしくお願いします" >"#;
+        let caps = RE_NOTIFICATION.captures(line).unwrap();
+        assert_eq!(caps.get(1).unwrap().as_str(), "Alice");
+        assert_eq!(caps.get(2).unwrap().as_str(), "usr_1111-2222");
+        assert_eq!(caps.get(3).unwrap().as_str(), "friendRequest");
+        assert_eq!(caps.get(4).unwrap().as_str(), "frq_aaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+        assert_eq!(caps.get(5).unwrap().as_str(), "05/01/2026 12:34:56 UTC");
+        assert_eq!(caps.get(6).unwrap().as_str(), "よろしくお願いします");
+        assert!(is_notification_closing(line));
+        assert!(is_notification_closing(r#"tail text">   "#));
+        assert!(is_notification_closing(r#"tail text"  > "#));
+        assert!(!is_notification_closing(r#"tail text">"# .trim_end_matches('>')));
+        assert!(!is_notification_closing("plain continuation line >"));
+    }
+
     // ── RE_IS_LOCAL ──
 
     #[test]

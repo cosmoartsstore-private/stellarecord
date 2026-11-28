@@ -138,4 +138,50 @@ describe('画面からモーダル操作への接続', () => {
     expect(options.addToast.mock.calls).toEqual(Array.from({ length: 4 }, () => ['ログの読み込みを開始できませんでした']));
     expect(result.current.isLogViewerModalVisible).toBe(true);
   });
+
+  it('モーダル起動待ちの重複操作を抑止し、閉じた後や切替後に遅れた非同期応答を無視する', async () => {
+    let resolveViewerList: (value: typeof files) => void = () => { throw new Error('一覧待機前'); };
+    let resolveExternal: (value: string[] | null) => void = () => { throw new Error('外部選択待機前'); };
+    const options = {
+      addToast: vi.fn(),
+      archiveFiles: files,
+      openEnhancedSync: vi.fn().mockResolvedValue(files),
+      executeEnhancedSync: vi.fn().mockResolvedValue(undefined),
+      openLogViewerSelection: vi.fn().mockReturnValueOnce(new Promise<typeof files>((resolve) => { resolveViewerList = resolve; })),
+      openSelectedLogViewer: vi.fn().mockResolvedValue('session'),
+      closeLogViewer: vi.fn(),
+      setAnalyzeRunning: vi.fn(),
+      batchSelectedFiles: new Set(['old.tar.zst']),
+      clearBatchSelection: vi.fn(),
+      selectExternalLogFiles: vi.fn().mockReturnValueOnce(new Promise<string[] | null>((resolve) => { resolveExternal = resolve; })),
+      clearExternalLogFiles: vi.fn().mockResolvedValue(files),
+      externalFiles: ['old.txt'],
+    };
+    const { result, rerender } = renderHook(({ externalFiles }) => useAppModals({ ...options, externalFiles }), { initialProps: { externalFiles: ['old.txt'] } });
+
+    // 1. ビューア起動待ち中の重複クリックは無視し、途中で閉じた場合は遅れた一覧解決で再表示しない。
+    let openPromise = Promise.resolve();
+    act(() => {
+      openPromise = result.current.handleOpenLogViewer();
+      void result.current.handleOpenCleanup();
+    });
+    expect(getDeletableSourceLogs).not.toHaveBeenCalled();
+    act(() => { result.current.closeLogViewerModal(); });
+    await act(async () => { resolveViewerList(files); await openPromise; });
+    expect(result.current.isLogViewerModalVisible).toBe(false);
+    expect(options.openSelectedLogViewer).not.toHaveBeenCalled();
+
+    // 2. 外部選択の待機中に別ファイルへ切り替えた場合、遅れた外部選択結果で上書きしない。
+    let extPromise = Promise.resolve();
+    act(() => { extPromise = result.current.handleSelectExternalFiles(); });
+    act(() => { result.current.handleViewerNavigateToFile('old.tar.zst'); });
+    await act(async () => { resolveExternal(['old.txt', 'late.txt']); await extPromise; });
+    expect(options.openSelectedLogViewer).toHaveBeenCalledExactlyOnceWith('old.tar.zst');
+
+    // 3. externalFiles 更新後は最新の外部ファイル一覧を基準に新規ファイルを選ぶ。
+    rerender({ externalFiles: ['old.txt', 'second.txt'] });
+    options.selectExternalLogFiles.mockResolvedValueOnce(['old.txt', 'second.txt', 'third.txt']);
+    await act(async () => { await result.current.handleSelectExternalFiles(); });
+    expect(options.openSelectedLogViewer).toHaveBeenLastCalledWith('third.txt');
+  });
 });

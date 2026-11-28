@@ -16,7 +16,7 @@ use crate::config;
 use crate::utils;
 use crate::AnalyzeCancelStatus;
 
-use super::archive::{collect_pending_archive_sync_plans, resolve_managed_archive_path, sync_source_logs_into_archive_store};
+use super::archive::{collect_pending_archive_sync_plans, execute_archive_sync_plans, resolve_managed_archive_path};
 use super::{emit_analyze_progress, get_archive_store_dir, get_db_path, get_source_log_dir};
 
 /// 取り込みワーカー終了時に実行中フラグを必ず解除するためのガード。
@@ -81,17 +81,20 @@ pub fn launch_enhanced_import(app: AppHandle, file_names: Vec<String>, cancel_st
 
     let (cancel_flag, run_guard) = begin_analyze_run(&cancel_status)?;
     std::thread::spawn(move || {
-        let _run_guard = run_guard;
-        let result = analyze::run_enhanced_import_batch(&db_path, &target_paths, cancel_flag.as_ref(), |status, progress| {
-            emit_analyze_progress(&app, status, progress, true);
-        });
+        // analyze-finished 受信直後の再実行が「実行中」で弾かれないよう、通知前にガードを解放する。
+        {
+            let _run_guard = run_guard;
+            let result = analyze::run_enhanced_import_batch(&db_path, &target_paths, cancel_flag.as_ref(), |status, progress| {
+                emit_analyze_progress(&app, status, progress, true);
+            });
 
-        match result {
-            Ok(()) => emit_analyze_progress(&app, format!(message!("Commands.Import.launchEnhancedImport.completed"), total = total), "100%".to_string(), false),
-            Err(err) if err == analyze::ANALYZE_CANCELED_MESSAGE => emit_analyze_progress(&app, message!("Commands.Import.launchEnhancedImport.text").to_string(), "0%".to_string(), false),
-            Err(err) => {
-                utils::log_err(&format!("{}: {err}", message!("Commands.Import.launchEnhancedImport.errorStatus")));
-                emit_analyze_progress(&app, message!("Commands.Import.launchEnhancedImport.errorStatus").to_string(), "0%".to_string(), false);
+            match result {
+                Ok(()) => emit_analyze_progress(&app, format!(message!("Commands.Import.launchEnhancedImport.completed"), total = total), "100%".to_string(), false),
+                Err(err) if err == analyze::ANALYZE_CANCELED_MESSAGE => emit_analyze_progress(&app, message!("Commands.Import.launchEnhancedImport.text").to_string(), "0%".to_string(), false),
+                Err(err) => {
+                    utils::log_err(&format!("{}: {err}", message!("Commands.Import.launchEnhancedImport.errorStatus")));
+                    emit_analyze_progress(&app, message!("Commands.Import.launchEnhancedImport.errorStatus").to_string(), "0%".to_string(), false);
+                }
             }
         }
         utils::emit_event_warn(&app, "analyze-finished", ());
@@ -99,6 +102,52 @@ pub fn launch_enhanced_import(app: AppHandle, file_names: Vec<String>, cancel_st
 
     Ok(format!(message!("Commands.Import.launchEnhancedImport.archiveStarted"), total = total))
 }
+
+/// 起動時アーカイブ同期と差分インポートのワーカー本体を実行する。
+fn run_startup_archive_import_worker(app: &AppHandle, db_path: &std::path::Path, source_dir: &std::path::Path, archive_store_dir: &std::path::Path, cancel_flag: &AtomicBool) {
+    let report_sync_error = |err: &str| {
+        utils::log_err(&format!("{}: {err}", message!("Commands.Import.launchStartupArchiveImport.synchronizeFailed")));
+        emit_analyze_progress(app, message!("Commands.Import.launchStartupArchiveImport.synchronizeFailed").to_string(), "0%".to_string(), false);
+    };
+
+    let plans = match collect_pending_archive_sync_plans(source_dir, archive_store_dir) {
+        Ok(plans) => plans,
+        Err(err) => {
+            report_sync_error(&err);
+            return;
+        }
+    };
+
+    let has_archives = archive_store_dir.is_dir() && fs::read_dir(archive_store_dir).map(|d| d.filter_map(std::result::Result::ok).any(|e| e.file_name().to_string_lossy().ends_with(".tar.zst"))).unwrap_or(false);
+
+    if plans.is_empty() && !has_archives {
+        return;
+    }
+
+    if !plans.is_empty() {
+        if let Err(err) = execute_archive_sync_plans(archive_store_dir, &plans) {
+            report_sync_error(&err);
+            return;
+        }
+    }
+
+    let result = analyze::run_diff_import(db_path, archive_store_dir, cancel_flag, |status, progress| {
+        emit_analyze_progress(app, status, progress, true);
+    });
+
+    match result {
+        Ok(summary) => {
+            let (status, progress) = format_diff_import_completion(&summary);
+            emit_analyze_progress(app, status, progress, false);
+        }
+        Err(err) if err == analyze::ANALYZE_CANCELED_MESSAGE => emit_analyze_progress(app, message!("Commands.Import.launchStartupArchiveImport.text").to_string(), "0%".to_string(), false),
+        Err(err) => {
+            utils::log_err(&format!("{}: {err}", message!("Commands.Import.launchStartupArchiveImport.errorStatus")));
+            emit_analyze_progress(app, message!("Commands.Import.launchStartupArchiveImport.errorStatus").to_string(), "0%".to_string(), false);
+        }
+    }
+}
+
 /// 起動時インポートを実行: ソースログを同期し、全アーカイブを差分インポートする。
 ///
 /// `StellaRecord` 起動時に自動呼び出しされる。スプラッシュ画面に件数を表示できるよう
@@ -119,47 +168,11 @@ pub fn launch_startup_archive_import(app: AppHandle, cancel_status: State<'_, An
     let archive_store_dir = get_archive_store_dir()?;
     let (cancel_flag, run_guard) = begin_analyze_run(&cancel_status)?;
     std::thread::spawn(move || {
-        let _run_guard = run_guard;
-        let pending_count = match collect_pending_archive_sync_plans(&source_dir, &archive_store_dir) {
-            Ok(plans) => plans.len(),
-            Err(err) => {
-                utils::log_err(&format!("{}: {err}", message!("Commands.Import.launchStartupArchiveImport.synchronizeFailed")));
-                emit_analyze_progress(&app, message!("Commands.Import.launchStartupArchiveImport.synchronizeFailed").to_string(), "0%".to_string(), false);
-                utils::emit_event_warn(&app, "analyze-finished", ());
-                return;
-            }
-        };
-
-        let has_archives = archive_store_dir.is_dir() && fs::read_dir(&archive_store_dir).map(|d| d.filter_map(std::result::Result::ok).any(|e| e.file_name().to_string_lossy().ends_with(".tar.zst"))).unwrap_or(false);
-
-        if pending_count == 0 && !has_archives {
-            utils::emit_event_warn(&app, "analyze-finished", ());
-            return;
+        // analyze-finished 受信直後の再実行が「実行中」で弾かれないよう、通知前にガードを解放する。
+        {
+            let _run_guard = run_guard;
+            run_startup_archive_import_worker(&app, &db_path, &source_dir, &archive_store_dir, cancel_flag.as_ref());
         }
-
-        if let Err(err) = sync_source_logs_into_archive_store(&source_dir, &archive_store_dir) {
-            utils::log_err(&format!("{}: {err}", message!("Commands.Import.launchStartupArchiveImport.synchronizeFailed")));
-            emit_analyze_progress(&app, message!("Commands.Import.launchStartupArchiveImport.synchronizeFailed").to_string(), "0%".to_string(), false);
-            utils::emit_event_warn(&app, "analyze-finished", ());
-            return;
-        }
-
-        let result = analyze::run_diff_import(&db_path, &archive_store_dir, cancel_flag.as_ref(), |status, progress| {
-            emit_analyze_progress(&app, status, progress, true);
-        });
-
-        match result {
-            Ok(summary) => {
-                let (status, progress) = format_diff_import_completion(&summary);
-                emit_analyze_progress(&app, status, progress, false);
-            }
-            Err(err) if err == analyze::ANALYZE_CANCELED_MESSAGE => emit_analyze_progress(&app, message!("Commands.Import.launchStartupArchiveImport.text").to_string(), "0%".to_string(), false),
-            Err(err) => {
-                utils::log_err(&format!("{}: {err}", message!("Commands.Import.launchStartupArchiveImport.errorStatus")));
-                emit_analyze_progress(&app, message!("Commands.Import.launchStartupArchiveImport.errorStatus").to_string(), "0%".to_string(), false);
-            }
-        }
-
         utils::emit_event_warn(&app, "analyze-finished", ());
     });
 

@@ -57,18 +57,32 @@ pub(crate) fn resolve_managed_archive_path(archive_store_dir: &Path, file_name: 
 /// 元ログは変更してはならないため、`StellaRecord` は許可的な共有で読み取りのみ行い、
 /// ソースファイルのリネームや削除は一切行わない。
 fn open_source_log_for_read(path: &Path) -> Result<fs::File, String> {
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        use windows::Win32::Storage::FileSystem::{FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE};
+    utils::open_file_shared_read(path).map_err(|err| utils::command_open_err(path, err))
+}
 
-        fs::OpenOptions::new().read(true).share_mode(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0 | FILE_SHARE_DELETE.0).open(path).map_err(|err| utils::command_open_err(path, err))
-    }
+/// `.tar.zst` アーカイブを開いて先頭エントリを読む際の呼び出し元別エラー文言。
+struct ArchiveOpenErrors {
+    zstd: &'static str,
+    entries: &'static str,
+    read: &'static str,
+}
 
-    #[cfg(not(windows))]
-    {
-        fs::File::open(path).map_err(|err| utils::command_open_err(path, err))
-    }
+/// `.tar.zst` アーカイブの先頭エントリを開いてコールバックへ渡す。
+///
+/// エントリが空の場合は `Ok(None)` を返し、欠落をエラーにするか除外するかを呼び出し元で決める。
+fn with_first_archive_entry<T, F>(archive_path: &Path, errors: ArchiveOpenErrors, callback: F) -> Result<Option<T>, String>
+where
+    F: FnOnce(&mut tar::Entry<'_, zstd::stream::Decoder<'static, BufReader<fs::File>>>) -> Result<T, String>,
+{
+    let file = fs::File::open(archive_path).map_err(|err| utils::command_open_err(archive_path, err))?;
+    let decoder = zstd::stream::Decoder::new(file).map_err(|err| utils::command_err(errors.zstd, err))?;
+    let mut archive = tar::Archive::new(decoder);
+    let mut entries = archive.entries().map_err(|err| utils::command_err(errors.entries, err))?;
+    let Some(entry_result) = entries.next() else {
+        return Ok(None);
+    };
+    let mut entry = entry_result.map_err(|err| utils::command_err(errors.read, err))?;
+    callback(&mut entry).map(Some)
 }
 
 /// 開かれた出力ファイルへ単一ログを圧縮し、エンコーダーとファイルを明示的に確定する。
@@ -196,40 +210,45 @@ fn build_archive_sync_plan(source_path: &Path, archive_store_dir: &Path) -> Resu
 
     // アーカイブエントリのサイズを tar ヘッダーから取得し、ソースファイルサイズと比較する。
     // 全内容をメモリに読み込まず、ストリーミングでバイト比較を行う。
-    let archive_file = fs::File::open(&archive_path).map_err(|err| utils::command_open_err(&archive_path, err))?;
-    let decoder = zstd::stream::Decoder::new(archive_file).map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.zstdFailed"), err))?;
-    let mut archive = tar::Archive::new(decoder);
-    let mut entries = archive.entries().map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryEntryListReadFailed"), err))?;
-    let Some(entry_result) = entries.next() else {
-        return Err(format!(message!("Commands.Archive.buildArchiveSyncPlan.archiveLogFileMissing"), archive_path.display()));
+    let open_errors = ArchiveOpenErrors {
+        zstd: message!("Commands.Archive.buildArchiveSyncPlan.zstdFailed"),
+        entries: message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryEntryListReadFailed"),
+        read: message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryReadFailed"),
     };
-    let mut entry = entry_result.map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryReadFailed"), err))?;
-    let archived_size = entry.header().size().map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.archiveEntryReadFailed"), err))?;
-
-    let mut source_file = open_source_log_for_read(source_path)?;
-    let source_size = source_file.metadata().map_err(|err| utils::command_read_err(source_path, err))?.len();
-
-    if source_size < archived_size {
-        utils::log_warn(&format!(message!("Commands.Archive.buildArchiveSyncPlan.zstdLogArchiveUpdateFailed"), file_name = file_name));
-        return Ok(None);
-    }
-
-    if source_size == archived_size {
-        let equal = streaming_prefix_equal(&mut entry, &mut source_file, archived_size).map_err(|err| utils::command_read_err(source_path, err))?;
-        if !equal {
-            utils::log_warn(&format!(message!("Commands.Archive.buildArchiveSyncPlan.zstdUpdateFailed"), file_name = file_name));
+    with_first_archive_entry(&archive_path, open_errors, |entry| {
+        let archived_name = entry.path().ok().and_then(|p| p.file_name().and_then(|n| n.to_str()).map(str::to_owned));
+        if !entry.header().entry_type().is_file() || archived_name.as_deref() != Some(file_name) {
+            utils::log_warn(&format!(message!("Commands.Archive.buildArchiveSyncPlan.archiveNotExtended"), file_name = file_name));
+            return Ok(None);
         }
-        return Ok(None);
-    }
+        let archived_size = entry.header().size().map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.archiveEntryReadFailed"), err))?;
 
-    // source_size > archived_size: ソースがアーカイブ済み内容を厳密に拡張しているか確認
-    let extends = streaming_prefix_equal(&mut entry, &mut source_file, archived_size).map_err(|err| utils::command_read_err(source_path, err))?;
-    if !extends {
-        utils::log_warn(&format!(message!("Commands.Archive.buildArchiveSyncPlan.archiveNotExtended"), file_name = file_name));
-        return Ok(None);
-    }
+        let mut source_file = open_source_log_for_read(source_path)?;
+        let source_size = source_file.metadata().map_err(|err| utils::command_read_err(source_path, err))?.len();
 
-    Ok(Some(ArchiveSyncPlan { source_path: source_path.to_path_buf(), archive_path, mode: ArchiveSyncMode::Replace }))
+        if source_size < archived_size {
+            utils::log_warn(&format!(message!("Commands.Archive.buildArchiveSyncPlan.zstdLogArchiveUpdateFailed"), file_name = file_name));
+            return Ok(None);
+        }
+
+        if source_size == archived_size {
+            let equal = streaming_prefix_equal(entry, &mut source_file, archived_size).map_err(|err| utils::command_read_err(source_path, err))?;
+            if !equal {
+                utils::log_warn(&format!(message!("Commands.Archive.buildArchiveSyncPlan.zstdUpdateFailed"), file_name = file_name));
+            }
+            return Ok(None);
+        }
+
+        // source_size > archived_size: ソースがアーカイブ済み内容を厳密に拡張しているか確認
+        let extends = streaming_prefix_equal(entry, &mut source_file, archived_size).map_err(|err| utils::command_read_err(source_path, err))?;
+        if !extends {
+            utils::log_warn(&format!(message!("Commands.Archive.buildArchiveSyncPlan.archiveNotExtended"), file_name = file_name));
+            return Ok(None);
+        }
+
+        Ok(Some(ArchiveSyncPlan { source_path: source_path.to_path_buf(), archive_path: archive_path.clone(), mode: ArchiveSyncMode::Replace }))
+    })?
+    .ok_or_else(|| format!(message!("Commands.Archive.buildArchiveSyncPlan.archiveLogFileMissing"), archive_path.display()))
 }
 
 /// 完全に保存済みのソースログを、追記・差し替え・削除を禁止した状態で返す。
@@ -253,26 +272,26 @@ fn open_archived_source_for_cleanup(source_path: &Path, archive_path: &Path) -> 
         return Ok(None);
     }
 
-    let archive_file = fs::File::open(archive_path).map_err(|err| utils::command_open_err(archive_path, err))?;
-    let decoder = zstd::stream::Decoder::new(archive_file).map_err(|err| utils::command_err(message!("Commands.Archive.isSourceLogExactlyArchived.zstdFailed"), err))?;
-    let mut archive = tar::Archive::new(decoder);
-    let mut entries = archive.entries().map_err(|err| utils::command_err(message!("Commands.Archive.isSourceLogExactlyArchived.zstdEntryEntryListReadFailed"), err))?;
-    let Some(entry_result) = entries.next() else {
-        return Ok(None);
+    let open_errors = ArchiveOpenErrors {
+        zstd: message!("Commands.Archive.isSourceLogExactlyArchived.zstdFailed"),
+        entries: message!("Commands.Archive.isSourceLogExactlyArchived.zstdEntryEntryListReadFailed"),
+        read: message!("Commands.Archive.isSourceLogExactlyArchived.zstdEntryReadFailed"),
     };
-    let mut entry = entry_result.map_err(|err| utils::command_err(message!("Commands.Archive.isSourceLogExactlyArchived.zstdEntryReadFailed"), err))?;
-    let archived_name = entry.path().map_err(|err| utils::command_err(message!("Commands.Archive.isSourceLogExactlyArchived.zstdEntryReadFailed"), err))?.file_name().and_then(|name| name.to_str()).map(str::to_owned);
-    if archived_name.as_deref() != Some(source_name) || !entry.header().entry_type().is_file() {
-        utils::log_warn(&format!(message!("Commands.Archive.isSourceLogExactlyArchived.logArchiveFileDeleteFailed"), archived_name = archived_name.as_deref().unwrap_or_default(), source_name = source_name));
-        return Ok(None);
-    }
-    let archived_size = entry.header().size().map_err(|err| utils::command_err(message!("Commands.Archive.isSourceLogExactlyArchived.archiveEntryReadFailed"), err))?;
-    if source_metadata.len() != archived_size {
-        return Ok(None);
-    }
+    let matched = with_first_archive_entry(archive_path, open_errors, |entry| {
+        let archived_name = entry.path().map_err(|err| utils::command_err(message!("Commands.Archive.isSourceLogExactlyArchived.zstdEntryReadFailed"), err))?.file_name().and_then(|name| name.to_str()).map(str::to_owned);
+        if archived_name.as_deref() != Some(source_name) || !entry.header().entry_type().is_file() {
+            utils::log_warn(&format!(message!("Commands.Archive.isSourceLogExactlyArchived.logArchiveFileDeleteFailed"), archived_name = archived_name.as_deref().unwrap_or_default(), source_name = source_name));
+            return Ok(None);
+        }
+        let archived_size = entry.header().size().map_err(|err| utils::command_err(message!("Commands.Archive.isSourceLogExactlyArchived.archiveEntryReadFailed"), err))?;
+        if source_metadata.len() != archived_size {
+            return Ok(None);
+        }
 
-    let is_equal = streaming_prefix_equal(&mut entry, &mut source_file, archived_size).map_err(|err| utils::command_read_err(source_path, err))?;
-    Ok(is_equal.then_some(source_file))
+        let is_equal = streaming_prefix_equal(entry, &mut source_file, archived_size).map_err(|err| utils::command_read_err(source_path, err))?;
+        Ok(is_equal.then_some(source_file))
+    })?;
+    Ok(matched.flatten())
 }
 
 /// 照合済みハンドルが指すファイルを削除する。パス名による開き直しは行わない。
@@ -310,20 +329,44 @@ pub(crate) fn collect_pending_archive_sync_plans(source_dir: &Path, archive_stor
 /// ファイルまたはdirectoryツリーの合計サイズを再帰的に計算する。
 ///
 /// ストレージパネルは単純な合計サイズを必要とするため、アーカイブ
-/// directoryを走査し、読み取り不可の子は警告付きで許容する。
+/// directoryを走査し、シンボリックリンク・ジャンクションは辿らず、
+/// 読み取り不可の子は警告付きで許容する。
 fn collect_directory_size(path: &Path) -> Result<u64, String> {
     let mut total = 0u64;
     let mut stack = vec![path.to_path_buf()];
 
     while let Some(current) = stack.pop() {
-        let metadata = fs::metadata(&current).map_err(|err| utils::command_err(&format!(message!("Commands.Archive.collectDirectorySize.readFailed"), current.display()), err))?;
+        let is_root = current == path;
+        let metadata = match fs::symlink_metadata(&current) {
+            Ok(metadata) => metadata,
+            Err(err) if is_root => return Err(utils::command_err(&format!(message!("Commands.Archive.collectDirectorySize.readFailed"), current.display()), err)),
+            Err(err) => {
+                utils::log_warn(&format!(message!("Commands.Archive.collectDirectorySize.storageEntryReadFailed"), err = err));
+                continue;
+            }
+        };
 
-        if metadata.is_file() {
-            total += metadata.len();
+        if metadata.file_type().is_symlink() {
             continue;
         }
 
-        let entries = fs::read_dir(&current).map_err(|err| utils::command_read_err(&current, err))?;
+        if metadata.is_file() {
+            total = total.saturating_add(metadata.len());
+            continue;
+        }
+
+        if !metadata.is_dir() {
+            continue;
+        }
+
+        let entries = match fs::read_dir(&current) {
+            Ok(entries) => entries,
+            Err(err) if is_root => return Err(utils::command_read_err(&current, err)),
+            Err(err) => {
+                utils::log_warn(&format!(message!("Commands.Archive.collectDirectorySize.storageEntryReadFailed"), err = err));
+                continue;
+            }
+        };
 
         for entry in entries {
             let entry = match entry {
@@ -350,29 +393,29 @@ fn replace_file_atomically(temp_path: &Path, target_path: &Path) -> Result<(), S
 
 /// 圧縮中に元ログが変わっても、既存アーカイブの本文を欠落させる置換は拒否する。
 fn validate_archive_replacement(temp_path: &Path, target_path: &Path) -> Result<(), String> {
-    let open_archive = |path: &Path| {
-        let file = fs::File::open(path).map_err(|err| utils::command_open_err(path, err))?;
-        let decoder = zstd::stream::Decoder::new(file).map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.zstdFailed"), err))?;
-        Ok::<_, String>(tar::Archive::new(decoder))
-    };
-    let mut original = open_archive(target_path)?;
-    let mut staged = open_archive(temp_path)?;
-    let mut original_entries = original.entries().map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryEntryListReadFailed"), err))?;
-    let mut staged_entries = staged.entries().map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryEntryListReadFailed"), err))?;
     let changed = || message!("Commands.Archive.writeArchiveSafely.contentChanged").to_string();
-    let mut original_entry = original_entries.next().ok_or_else(changed)?.map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryReadFailed"), err))?;
-    let mut staged_entry = staged_entries.next().ok_or_else(changed)?.map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryReadFailed"), err))?;
-    let original_size = original_entry.header().size().map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.archiveEntryReadFailed"), err))?;
-    let staged_size = staged_entry.header().size().map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.archiveEntryReadFailed"), err))?;
-    let original_name = original_entry.path().map_err(|err| utils::command_read_err(target_path, err))?;
-    let staged_name = staged_entry.path().map_err(|err| utils::command_read_err(temp_path, err))?;
-    if !original_entry.header().entry_type().is_file() || !staged_entry.header().entry_type().is_file() || original_name != staged_name || staged_size < original_size {
-        return Err(changed());
-    }
-    if !streaming_prefix_equal(&mut original_entry, &mut staged_entry, original_size).map_err(|err| utils::command_read_err(target_path, err))? {
-        return Err(changed());
-    }
-    Ok(())
+    let errors = || ArchiveOpenErrors {
+        zstd: message!("Commands.Archive.buildArchiveSyncPlan.zstdFailed"),
+        entries: message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryEntryListReadFailed"),
+        read: message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryReadFailed"),
+    };
+    with_first_archive_entry(target_path, errors(), |original_entry| {
+        with_first_archive_entry(temp_path, errors(), |staged_entry| {
+            let original_size = original_entry.header().size().map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.archiveEntryReadFailed"), err))?;
+            let staged_size = staged_entry.header().size().map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.archiveEntryReadFailed"), err))?;
+            let original_name = original_entry.path().map_err(|err| utils::command_read_err(target_path, err))?;
+            let staged_name = staged_entry.path().map_err(|err| utils::command_read_err(temp_path, err))?;
+            if !original_entry.header().entry_type().is_file() || !staged_entry.header().entry_type().is_file() || original_name != staged_name || staged_size < original_size {
+                return Err(changed());
+            }
+            if !streaming_prefix_equal(original_entry, staged_entry, original_size).map_err(|err| utils::command_read_err(target_path, err))? {
+                return Err(changed());
+            }
+            Ok(())
+        })?
+        .ok_or_else(changed)
+    })?
+    .ok_or_else(changed)
 }
 
 /// 一時ファイルへアーカイブを完全生成してから最終名へ昇格する。
@@ -403,19 +446,23 @@ fn write_archive_safely(source_path: &Path, target_path: &Path, mode: ArchiveSyn
     Ok(())
 }
 
+/// 事前に算出した同期計画を管理アーカイブストアへ順次反映する。
+pub(crate) fn execute_archive_sync_plans(archive_store_dir: &Path, plans: &[ArchiveSyncPlan]) -> Result<usize, String> {
+    fs::create_dir_all(archive_store_dir).map_err(|err| utils::command_create_err(archive_store_dir, err))?;
+    for plan in plans {
+        write_archive_safely(&plan.source_path, &plan.archive_path, plan.mode)?;
+    }
+    Ok(plans.len())
+}
+
 /// ソースログを管理された `Data` アーカイブストアに同期する。
 ///
 /// 元ログは削除もリネームもしない。`StellaRecord` は自身の `.tar.zst`
 /// コピーの作成またはアトミック置き換えのみ行う。
+#[cfg(test)]
 pub(crate) fn sync_source_logs_into_archive_store(source_dir: &Path, archive_store_dir: &Path) -> Result<usize, String> {
-    fs::create_dir_all(archive_store_dir).map_err(|err| utils::command_create_err(archive_store_dir, err))?;
-
     let plans = collect_pending_archive_sync_plans(source_dir, archive_store_dir)?;
-    for plan in &plans {
-        write_archive_safely(&plan.source_path, &plan.archive_path, plan.mode)?;
-    }
-
-    Ok(plans.len())
+    execute_archive_sync_plans(archive_store_dir, &plans)
 }
 
 /// ビューアの重要度をチャンク転送用のコンパクトな `u8` にエンコードする。
@@ -452,16 +499,16 @@ fn encode_log_category_u8(category: &str) -> u8 {
 ///
 /// アーカイブ内容は展開せず、ヘッダーのみ読み取る。
 fn read_archive_source_name(archive_path: &Path) -> Result<String, String> {
-    let file = fs::File::open(archive_path).map_err(|err| utils::command_open_err(archive_path, err))?;
-    let decoder = zstd::stream::Decoder::new(file).map_err(|err| utils::command_err(message!("Commands.Archive.readArchiveSourceName.zstdFailed"), err))?;
-    let mut archive = tar::Archive::new(decoder);
-    let mut entries = archive.entries().map_err(|err| utils::command_err(message!("Commands.Archive.readArchiveSourceName.zstdEntryEntryListReadFailed"), err))?;
-    let Some(entry) = entries.next() else {
-        return Err(format!(message!("Commands.Archive.readArchiveSourceName.archiveLogFileMissing"), archive_path.display()));
+    let open_errors = ArchiveOpenErrors {
+        zstd: message!("Commands.Archive.readArchiveSourceName.zstdFailed"),
+        entries: message!("Commands.Archive.readArchiveSourceName.zstdEntryEntryListReadFailed"),
+        read: message!("Commands.Archive.readArchiveSourceName.zstdEntryReadFailed"),
     };
-    let entry = entry.map_err(|err| utils::command_err(message!("Commands.Archive.readArchiveSourceName.zstdEntryReadFailed"), err))?;
-    let entry_path = entry.path().map_err(|err| utils::command_err(message!("Commands.Archive.readArchiveSourceName.zstdEntryPathFailed"), err))?;
-    entry_path.file_name().and_then(|value| value.to_str()).ok_or_else(|| message!("Commands.Archive.readArchiveSourceName.archiveFileFailed").to_string()).map(str::to_string)
+    with_first_archive_entry(archive_path, open_errors, |entry| {
+        let entry_path = entry.path().map_err(|err| utils::command_err(message!("Commands.Archive.readArchiveSourceName.zstdEntryPathFailed"), err))?;
+        entry_path.file_name().and_then(|value| value.to_str()).ok_or_else(|| message!("Commands.Archive.readArchiveSourceName.archiveFileFailed").to_string()).map(str::to_string)
+    })?
+    .ok_or_else(|| format!(message!("Commands.Archive.readArchiveSourceName.archiveLogFileMissing"), archive_path.display()))
 }
 
 /// 本文の対応項目との完全一致に用いる DB 登録済み文字列。
@@ -603,6 +650,7 @@ struct VvmwPlayback<'a> {
     player: u8,
     state: u8,
     url: &'a str,
+    url_start: usize,
 }
 
 impl<'a> VvmwPlayback<'a> {
@@ -610,13 +658,15 @@ impl<'a> VvmwPlayback<'a> {
         let (player, message) = body.strip_prefix("[VVMW] Deserialized: Player=")?.split_once(", State=")?;
         let (state, message) = message.split_once(", Time=")?;
         let (_, message) = message.split_once(", Speed=")?;
-        let (_, message) = message.split_once(", URL(PC)=")?;
-        let (url, _) = message.split_once(", URL(Quest)=")?;
-        let url = url.trim();
+        let (_, after_pc_key) = message.split_once(", URL(PC)=")?;
+        let (raw_url, _) = after_pc_key.split_once(", URL(Quest)=")?;
+        let leading_ws = raw_url.len() - raw_url.trim_start().len();
+        let url = raw_url.trim();
         if !analyze::RE_VIDEO_URL.find(url).is_some_and(|matched| matched.start() == 0 && matched.end() == url.len()) {
             return None;
         }
-        Some(Self { player: player.parse().ok()?, state: state.parse().ok()?, url })
+        let url_start = body.len() - after_pc_key.len() + leading_ws;
+        Some(Self { player: player.parse().ok()?, state: state.parse().ok()?, url, url_start })
     }
 }
 
@@ -693,9 +743,7 @@ fn is_video_body(plain_body: &str) -> bool {
 fn resolve_video_highlight(body: &str, is_forwarded_title: bool) -> Option<LogViewerHighlight> {
     if let Some(playback) = VvmwPlayback::parse(body) {
         // PC と Quest の URL が同じでも、PC で使う URL だけを強調する。
-        let start = body.find(", URL(PC)=")? + ", URL(PC)=".len();
-        let start = start + body[start..].len() - body[start..].trim_start().len();
-        return Some(log_highlight_range(body, start, start + playback.url.len()));
+        return Some(log_highlight_range(body, playback.url_start, playback.url_start + playback.url.len()));
     }
     let title_marker = if is_forwarded_title {
         Some("Variable value is: ")
@@ -790,7 +838,7 @@ fn classify_text_category(line: &str) -> Option<&'static str> {
     if body.starts_with("[Behaviour] OnPlayerLeft ") && analyze::RE_PLAYER_LEFT.find(body).is_some_and(|matched| matched.start() == 0 && matched.end() == body.len()) {
         return Some("player_left");
     }
-    if body.starts_with("Received Notification: <Notification ") {
+    if body.starts_with(analyze::NOTIFICATION_START_PREFIX) {
         return Some("notification");
     }
     if body.strip_prefix("[Behaviour] Entering Room: ").is_some_and(|name| !name.trim().is_empty()) || body == "[Behaviour] Successfully joined room" || body == "[Behaviour] OnLeftRoom" {
@@ -944,18 +992,16 @@ fn spawn_compressed_log_stream(archive_path: PathBuf, session_id: String, db_key
     std::thread::spawn(move || {
         let app_fallback = app.clone();
         let sid_fallback = session_id.clone();
-        let result: Result<(), String> = (|| {
-            let file = fs::File::open(&archive_path).map_err(|err| utils::command_open_err(&archive_path, err))?;
-            let decoder = zstd::stream::Decoder::new(file).map_err(|err| utils::command_err(message!("Commands.Archive.spawnCompressedLogStream.zstdFailed"), err))?;
-            let mut archive = tar::Archive::new(decoder);
-            let mut entries = archive.entries().map_err(|err| utils::command_err(message!("Commands.Archive.spawnCompressedLogStream.zstdEntryEntryListReadFailed"), err))?;
-            let Some(entry_result) = entries.next() else {
-                return Err(format!(message!("Commands.Archive.spawnCompressedLogStream.archiveLogFileMissing"), archive_path.display()));
-            };
-            let mut entry = entry_result.map_err(|err| utils::command_err(message!("Commands.Archive.spawnCompressedLogStream.zstdEntryReadFailed"), err))?;
-            emit_log_viewer_chunks(BufReader::new(&mut entry), session_id, db_keyword_markers, app);
+        let open_errors = ArchiveOpenErrors {
+            zstd: message!("Commands.Archive.spawnCompressedLogStream.zstdFailed"),
+            entries: message!("Commands.Archive.spawnCompressedLogStream.zstdEntryEntryListReadFailed"),
+            read: message!("Commands.Archive.spawnCompressedLogStream.zstdEntryReadFailed"),
+        };
+        let result = with_first_archive_entry(&archive_path, open_errors, |entry| {
+            emit_log_viewer_chunks(BufReader::new(entry), session_id, db_keyword_markers, app);
             Ok(())
-        })();
+        })
+        .and_then(|found| found.ok_or_else(|| format!(message!("Commands.Archive.spawnCompressedLogStream.archiveLogFileMissing"), archive_path.display())));
         if let Err(err) = result {
             utils::log_warn(&format!(message!("Commands.Archive.spawnCompressedLogStream.logFailed"), err = err));
             utils::emit_event_warn(&app_fallback, "log_viewer_done", sid_fallback);
@@ -1008,7 +1054,7 @@ pub fn read_archive_log_viewer(file_name: String, session_id: String, app: AppHa
 ///
 /// # Errors
 /// アーカイブdirectoryパスを解決またはスキャンできない場合にエラーを返す。
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_storage_status() -> Result<(u64, u64), String> {
     let archive_dir = get_archive_store_dir()?;
     let setting = config::load_polaris_setting();
@@ -1021,9 +1067,12 @@ pub fn get_storage_status() -> Result<(u64, u64), String> {
 /// 指定されたフォルダパスを OS シェルで開く。
 ///
 /// # Errors
-/// フォルダを開けない場合にエラーを返す。
+/// フォルダが存在しない、または開けない場合にエラーを返す。
 #[tauri::command]
 pub fn open_folder(path: &str) -> Result<(), String> {
+    if !Path::new(path).is_dir() {
+        return Err(message!("Commands.Archive.openFolder.directoryOpenFailed").to_string());
+    }
     opener::open(path).map_err(|err| utils::command_err(message!("Commands.Archive.openFolder.directoryOpenFailed"), err))
 }
 
@@ -1031,7 +1080,7 @@ pub fn open_folder(path: &str) -> Result<(), String> {
 ///
 /// # Errors
 /// ソースログdirectoryまたはアーカイブdirectoryを読み取れない場合にエラーを返す。
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_deletable_source_logs() -> Result<SourceLogCandidates, String> {
     let source_dir = get_source_log_dir()?;
     let archive_dir = get_archive_store_dir()?;
@@ -1124,7 +1173,7 @@ pub fn read_external_log_viewer(file_path: String, session_id: String, app: AppH
 ///
 /// # Errors
 /// ファイル名が不正、アーカイブが存在しない、または削除に失敗した場合にエラーを返す。
-#[tauri::command]
+#[tauri::command(async)]
 pub fn delete_source_logs(source_log_path: String, file_names: Vec<String>) -> Result<usize, String> {
     let source_dir = get_source_log_dir()?;
     // 一覧取得後に設定が変わった場合、別フォルダの同名ファイルへ削除対象を移さない。

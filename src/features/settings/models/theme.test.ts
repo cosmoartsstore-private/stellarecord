@@ -81,4 +81,15 @@ describe('saveTheme', () => {
     expect(() => { saveTheme('dark'); }).not.toThrow();
     expect(storage).toEqual({});
   });
+
+  test('localStorageが例外を送出しても既定テーマを返し保存時に例外で落とさない', () => {
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: () => { throw new Error('SecurityError'); },
+        setItem: () => { throw new Error('QuotaExceededError'); },
+      },
+    });
+    expect(readInitialTheme()).toBe('light');
+    expect(() => { saveTheme('dark'); }).not.toThrow();
+  });
 });

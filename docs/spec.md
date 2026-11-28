@@ -11,7 +11,7 @@
 | Audience           | 利用者、仕様を判断する人、機能を変更する人                                                                                                             |
 | Authority          | `src/app/App.tsx` / `useAppModals.ts`、`src/features/`、`src-tauri/src/commands/` / `analyze/`                                                         |
 | Related documents  | [README](../README.md)、[Architecture](architecture.md)、[Database Schema](database.md)、[Tech Stack](tech-stack.md)、[Operation Preview](manual.html) |
-| Source review date | 2026-10-23（sourceとの静的照合日。実行試験日ではない）                                                                                                 |
+| Source review date | 2026-11-27（sourceとの静的照合日。実行試験日ではない）                                                                                                 |
 
 ## Table of Contents
 
@@ -113,7 +113,7 @@ VRChat改造、リアルタイム通信傍受、マルチユーザー/サーバ�
 | Success and Output       | 対象アプリの起動・Explorerでの対象ファイル選択。Stellaの登録は変更しない                                                   |
 | Persistence              | 保存先・更新単位・保持/削除は[Database Schema](database.md)を正本とし、上記出力と区別する                                  |
 | Cancellation and Failure | spawn成功を起動成功と通知。子アプリ終了・健康状態は追跡しない。再操作可                                                    |
-| Source and Constraints   | `src-tauri/src/platform.rs`、`src-tauri/src/commands/archive.rs`、`src/app/App.tsx`                                        |
+| Source and Constraints   | `src-tauri/src/platform.rs`、`src-tauri/src/commands/registry.rs`、`src/app/App.tsx`                                       |
 
 #### 登録解除
 
@@ -134,7 +134,7 @@ VRChat改造、リアルタイム通信傍受、マルチユーザー/サーバ�
 | Item                     | Contract                                                                                                                              |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Purpose and Entry        | 起動時取込の初回確認・設定                                                                                                            |
-| Preconditions and Input  | 実効archive/DB保存先を取得して表示                                                                                                    |
+| Preconditions and Input  | 読込元と実効archive/DB保存先を取得して表示（確認中に読込元変更可）                                                                    |
 | Decision and Processing  | 未選択なら確認。許可の保存成功後だけ今回実行。既回答かつ許可済みなら起動ごと1回。設定画面から取り消し・再許可（許諾画面再表示）が可能 |
 | Success and Output       | StartupImportEnabled→StartupImportPreferenceSet。取り消しは次回起動から適用、再許可は保存成功後に今回の取り込みを開始                 |
 | Persistence              | 保存先・更新単位・保持/削除は[Database Schema](database.md)を正本とし、上記出力と区別する                                             |
@@ -232,7 +232,7 @@ VRChat改造、リアルタイム通信傍受、マルチユーザー/サーバ�
 | Purpose and Entry        | ビューアfilter・zoom・切替                                                                                         |
 | Preconditions and Input  | world/notification/player/video/photo/warning/error/debugチップ                                                    |
 | Decision and Processing  | 複数選択したlevelまたはcategoryのいずれかに一致する行を表示し、クリアで選択解除。Ctrl+wheel 0.5～2.5倍、overscan10 |
-| Success and Output       | filter/zoomはmodal内state。file切替はscrollだけreset                                                               |
+| Success and Output       | filter/zoomはmodal内state。file切替はscrollとファイル内検索をreset                                                 |
 | Persistence              | 保存先・更新単位・保持/削除は[Database Schema](database.md)を正本とし、上記出力と区別する                          |
 | Cancellation and Failure | file切替でfilter維持、close/reopenでstate再作成。原文・DBへの書込みなし                                            |
 | Source and Constraints   | `src/features/archive/views/LogViewerModal.tsx`                                                                    |
@@ -281,7 +281,7 @@ VRChat改造、リアルタイム通信傍受、マルチユーザー/サーバ�
 
 | Item                     | Contract                                                                                                                                                     |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Purpose and Entry        | 設定画面または初回取込確認の「ログの読み込み元を変更」                                                                                                       |
+| Purpose and Entry        | 設定画面または初回取込確認の「ログの読み込み元」横の「変更」（aria-label: ログの読み込み元を変更）                                                           |
 | Preconditions and Input  | 実在する絶対パスのフォルダ。Polaris未導入でも選択できる                                                                                                      |
 | Decision and Processing  | アプリ画面を所有者とするnative dialogを表示し、変更・キャンセルまで背後の操作を抑止。選択後にis_dirとread_dirを確認                                          |
 | Success and Output       | SourceLogPathを保存し画面へ反映。次の取り込み開始時に使用                                                                                                    |
@@ -310,7 +310,7 @@ VRChat改造、リアルタイム通信傍受、マルチユーザー/サーバ�
 - DB由来の強調はsource名に対応する項目の完全一致で判定し、通知本文を送信者名より優先する。同名外部本文の指紋一致までは検証しない。動画URL・タイトルはDBとは独立して強調し、DBへ登録しない。VVMWは再生中と最初に確認したPC URLを強調し、状態再送は除く。これは実際の再生開始時刻の確定ではない。既知のProTVタイトル継続行も強調対象とする。写真撮影はTook screenshotの本文を分類する。ワールドID・接続先情報は通常色で、リンクにしない。
 - 「ログ内を検索…」は読み込み完了後にファイル全体を文字列検索する。大文字小文字を区別せず、Enter/検索ボタンで次、Shift+Enterで前の一致行へ移動する。Ctrl+Fは入力欄へ移動、F3/Shift+F3でも移動し、入力中のEscapeは検索を解除する。一致行への移動時に分類フィルターを解除し、ファイル切り替えで検索を初期化する。追加の「全ログで表示」操作は設けない。
 - 操作結果のトーストはstatusとして通知し、modalが開いている間はそのdialog内に表示する。
-- viewer file切替はfilter/zoomを保ってscrollを戻し、close/reopenではmodal stateを作り直す。全受信行を配列保持するため仮想DOMを全文メモリ不保持と扱わない。
+- viewer file切替はfilter/zoomを保ってscrollとファイル内検索を戻し、close/reopenではmodal stateを作り直す。全受信行を配列保持するため仮想DOMを全文メモリ不保持と扱わない。
 - DB previewはBLOBを`<BLOB>`、NULLを`NULL`として表示し、table/viewを区別する。読取り専用画面はfilesystem無変更/read-only接続の保証ではない。
 - 登録解除はEXE/対象appデータを削除しない。fallback iconはRegistrySection内にある。Creditのversion表示と明示リンクopenはメモリ状態で、通常業務の外部API通信とは別の効果である。
 
@@ -320,21 +320,21 @@ VRChat改造、リアルタイム通信傍受、マルチユーザー/サーバ�
 
 ### Detected Events
 
-以下の11項目を検出する。`Entering Room` は `Joining` で訪問を確定するまでの補助状態として保持する。
+以下の主要な11イベントを検出し、加えてフレンド状態推定用のアバター切替・Download・Unpacking行（下節参照）を処理する。`Entering Room` は `Joining` で訪問を確定するまでの補助状態として保持する。
 
-| Event          | Source Pattern                                        | Target Table                |
-| -------------- | ----------------------------------------------------- | --------------------------- |
-| Authentication | `User Authenticated: <name> (<usr_id>)`               | `sessions`                  |
-| Entering Room  | `[Behaviour] Entering Room: <world>`                  | `visits` (pending)          |
-| Joining        | `[Behaviour] Joining wrld_xxx:N~<access>~region(<r>)` | `visits`                    |
-| OnLeftRoom     | `[Behaviour] OnLeftRoom`                              | `visits` (leave_time)       |
-| Player Joined  | `[Behaviour] OnPlayerJoined <name> (<usr_id>)`        | `find_users` + `with_users` |
-| Player Left    | `[Behaviour] OnPlayerLeft <name> (<usr_id>)`          | `with_users` (leave_time)   |
-| Local Player   | `[Behaviour] Initialized PlayerAPI "<name>" is local` | `with_users.is_self=1`      |
-| Notification   | `Received Notification: <Notification ...>`           | `notifications`             |
-| Subscription   | `Get VRChat Subscription Details!`                    | `subscription`              |
-| Screenshot     | `[VRC Camera] Took screenshot to: ...`                | `screenshots`               |
-| OSC Service    | `Found new OSC Service: <name> at <ip>:<port>`        | `osc`                       |
+| Event          | Source Pattern                                               | Target Table                                                       |
+| -------------- | ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Authentication | `User Authenticated: <name> (<usr_id>)`                      | `sessions`（アカウント切替時は未退室`visits`・`with_users`も更新） |
+| Entering Room  | `[Behaviour] Entering Room: <world>`                         | `visits` (pending / 直前`visits`・`with_users`の`leave_time`更新)  |
+| Joining        | `[Behaviour] Joining wrld_xxx:N~<access>~region(<r>)`        | `visits`                                                           |
+| OnLeftRoom     | `[Behaviour] OnLeftRoom`                                     | `visits`・`with_users` (leave_time)                                |
+| Player Joined  | `[Behaviour] OnPlayerJoined <name> (<usr_id>)`               | `find_users` + `with_users`                                        |
+| Player Left    | `[Behaviour] OnPlayerLeft <name> (<usr_id>)`                 | `with_users` (leave_time)                                          |
+| Local Player   | `[Behaviour] Initialized PlayerAPI "<name>" is local`        | `with_users.is_self=1`                                             |
+| Notification   | `Received Notification: <Notification ...>`（`not_`/`frq_`） | `notifications`                                                    |
+| Subscription   | `Get VRChat Subscription Details!`                           | `subscription`                                                     |
+| Screenshot     | `[VRC Camera] Took screenshot to: ...`                       | `screenshots`                                                      |
+| OSC Service    | `Found new OSC Service: <name> at <ip>:<port>`               | `osc`                                                              |
 
 #### Friend Status
 

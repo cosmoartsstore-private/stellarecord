@@ -84,14 +84,25 @@ pub static RE_AVATAR_UNPACK: LazyLock<Regex> = LazyLock::new(|| compile_regex(r"
 /// 例: `[Behaviour] Initialized PlayerAPI "Name" is local`
 pub static RE_IS_LOCAL: LazyLock<Regex> = LazyLock::new(|| compile_regex(r#"\[Behaviour\] Initialized PlayerAPI "(.*?)" is (local|remote)"#, "RE_IS_LOCAL"));
 
+/// 受信通知行の開始判定に使う共通プレフィックス。
+pub const NOTIFICATION_START_PREFIX: &str = "Received Notification: <Notification ";
+
 /// 受信通知行にマッチする。
 /// 例: `Received Notification: <Notification from username:Name, sender user id:usr_xxx ...>`
 /// キャプチャ1は `sender_username`、2は `sender_user_id`、3は `notif_type`、4は `notif_id`、
 /// 5は `created_at`、6はメッセージ本文。
 /// `id` プレフィックスは通知種別で異なり、通常通知は `not_`、フレンドリクエストは `frq_`。
+/// 宛先 (`to ...`) は `friendRequest` の再送等で空になる場合があるため `[^ ]*` を許容する。
 pub static RE_NOTIFICATION: LazyLock<Regex> = LazyLock::new(|| {
-    compile_regex(r#"Received Notification: <Notification from username:([^,]*), sender user id:([^ ]*) to [^ ]+ of type: ([^,]+), id: ((?:not|frq)_[a-f0-9\-]+), created at: ([^,]+),[^>]*message: "([^"]*)"\s*>"#, "RE_NOTIFICATION")
+    compile_regex(r#"Received Notification: <Notification from username:([^,]*), sender user id:([^ ]*) to [^ ]* of type: ([^,]+), id: ((?:not|frq)_[a-f0-9\-]+), created at: ([^,]+),[^>]*message: "([^"]*)"\s*>"#, "RE_NOTIFICATION")
 });
+
+/// 受信通知行（または複数行通知の最終行）が `"` と `>` で閉じているか判定する。
+///
+/// [`RE_NOTIFICATION`] の終端 `"\s*>` と同じ基準を共有する。
+pub fn is_notification_closing(text: &str) -> bool {
+    text.trim_end().strip_suffix('>').is_some_and(|rest| rest.trim_end().ends_with('"'))
+}
 
 /// 通知の JSON 風ペイロードから `worldId` 値を抽出する。
 pub static RE_NOTIFICATION_WORLD_ID: LazyLock<Regex> = LazyLock::new(|| compile_regex(r"worldId=(wrld_[^,}]+)", "RE_NOTIFICATION_WORLD_ID"));

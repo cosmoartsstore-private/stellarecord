@@ -13,8 +13,9 @@ mod parser;
 
 pub use db::init_main_db;
 pub use parser::{
-    is_collectible_notification, parse_access_type, parse_location, ParsedLocation, RE_AVATAR_DOWNLOAD_FRIEND, RE_AVATAR_SWITCH, RE_AVATAR_UNPACK, RE_ENTERING, RE_IS_LOCAL, RE_JOINING, RE_LEFT_ROOM, RE_LOG_HEADER, RE_LOG_RICH_TEXT,
-    RE_NOTIFICATION, RE_NOTIFICATION_WORLD_ID, RE_NOTIFICATION_WORLD_NAME, RE_OSC_FOUND, RE_PLAYER_JOIN, RE_PLAYER_JOIN_COMPLETE, RE_PLAYER_LEFT, RE_SCREENSHOT, RE_SUBSCRIPTION_STATUS, RE_TIME, RE_USER_AUTH, RE_VIDEO_URL,
+    is_collectible_notification, is_notification_closing, parse_access_type, parse_location, ParsedLocation, NOTIFICATION_START_PREFIX, RE_AVATAR_DOWNLOAD_FRIEND, RE_AVATAR_SWITCH, RE_AVATAR_UNPACK, RE_ENTERING, RE_IS_LOCAL, RE_JOINING,
+    RE_LEFT_ROOM, RE_LOG_HEADER, RE_LOG_RICH_TEXT, RE_NOTIFICATION, RE_NOTIFICATION_WORLD_ID, RE_NOTIFICATION_WORLD_NAME, RE_OSC_FOUND, RE_PLAYER_JOIN, RE_PLAYER_JOIN_COMPLETE, RE_PLAYER_LEFT, RE_SCREENSHOT, RE_SUBSCRIPTION_STATUS,
+    RE_TIME, RE_USER_AUTH, RE_VIDEO_URL,
 };
 
 use chrono::NaiveDateTime;
@@ -203,15 +204,7 @@ where
         return Ok(result);
     }
 
-    // FILE_SHARE_READ により、VRChat が書き込み中のログでも読み取り可能にする。
-    #[cfg(windows)]
-    let mut file = {
-        use std::os::windows::fs::OpenOptionsExt;
-        use windows::Win32::Storage::FileSystem::FILE_SHARE_READ;
-        fs::OpenOptions::new().read(true).share_mode(FILE_SHARE_READ.0).open(log_path).map_err(|err| analyze_sqlite_err(message!("Analyze.withLogContentReader.logFileOpenFailed"), err))?
-    };
-    #[cfg(not(windows))]
-    let mut file = fs::File::open(log_path).map_err(|err| analyze_sqlite_err(message!("Analyze.withLogContentReader.logFileOpenFailed"), err))?;
+    let mut file = crate::utils::open_file_shared_read(log_path).map_err(|err| analyze_sqlite_err(message!("Analyze.withLogContentReader.logFileOpenFailed"), err))?;
 
     callback(&mut file)
 }
@@ -633,11 +626,11 @@ where
 
         // --- 複数行通知の継続行 ---
         // バッファ蓄積中は他のパース処理を一切走らせない (本文中に偶発的に他パターン文字列が
-        // 含まれてもイベント誤検出しないため)。`">` で閉じた時点で確定処理に回す。
+        // 含まれてもイベント誤検出しないため)。終端で閉じた時点で確定処理に回す。
         if let Some(buf) = pending_notification.as_mut() {
             buf.push('\n');
             buf.push_str(&line);
-            if line.trim_end().ends_with("\">") {
+            if is_notification_closing(&line) {
                 let merged = pending_notification.take().unwrap_or_default();
                 let ts_str_for_notif = current_ts.map(|t| t.format("%Y-%m-%d %H:%M:%S").to_string()).unwrap_or_default();
                 persist_notification(main_tx, session_id, &ts_str_for_notif, &merged)?;
@@ -860,11 +853,11 @@ where
         }
 
         // --- 通知（招待、フレンドリクエスト、boop、グループ） ---
-        // 1行で完結する通知 (行末が `">`) はその場で確定処理する。
-        // 行末が `">` で閉じていない場合は複数行通知 (例: 改行を含むグループ告知本文) の
+        // 1行で完結する通知 (行末が `">` または `" >`) はその場で確定処理する。
+        // 閉じていない場合は複数行通知 (例: 改行を含むグループ告知本文) の
         // 開始行と見なし、`pending_notification` に積んで継続行をループ先頭で集約する。
-        if line.contains("Received Notification: <") {
-            if line.trim_end().ends_with("\">") {
+        if line.contains(NOTIFICATION_START_PREFIX) && line.contains("message: \"") {
+            if is_notification_closing(&line) {
                 persist_notification(main_tx, session_id, &ts_str, &line)?;
             } else {
                 pending_notification = Some(line.clone());

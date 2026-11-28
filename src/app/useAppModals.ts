@@ -1,5 +1,5 @@
 import { getMsg } from '../messages/getMsg';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { getDeletableSourceLogs, deleteSourceLogs } from '../features/analyze/services/analyzeService';
 import type { SourceLogCandidates } from '../features/analyze/models/types';
 import type { ArchiveFileItem } from '../features/archive/models/types';
@@ -35,9 +35,15 @@ export function useAppModals(options: UseAppModalsOptions) {
   const [isLogViewerModalVisible, setIsLogViewerModalVisible] = useState(false);
   const [isCleanupModalOpen, setIsCleanupModalOpen] = useState(false);
   const [cleanupCandidates, setCleanupCandidates] = useState<SourceLogCandidates | null>(null);
+  const isOpeningModalRef = useRef(false);
+  const viewerActionGenRef = useRef(0);
+  const externalFilesRef = useRef(externalFiles);
+  externalFilesRef.current = externalFiles;
 
   /** インポート可能なアーカイブを取得してバッチインポート選択モーダルを開く */
   const handleOpenEnhancedSync = async () => {
+    if (isOpeningModalRef.current) return;
+    isOpeningModalRef.current = true;
     try {
       const files = await openEnhancedSync();
       if (files.length === 0) {
@@ -47,6 +53,8 @@ export function useAppModals(options: UseAppModalsOptions) {
       setIsArchiveSelectorVisible(true);
     } catch (error) {
       addErrorToast(addToast, getMsg('Operations.loadArchiveList'), getMsg('AppModals.archiveListLoadFailed'), error);
+    } finally {
+      isOpeningModalRef.current = false;
     }
   };
 
@@ -66,8 +74,12 @@ export function useAppModals(options: UseAppModalsOptions) {
 
   /** ログビューアモーダルを開き、最新のアーカイブファイルを自動選択する */
   const handleOpenLogViewer = async () => {
+    if (isOpeningModalRef.current) return;
+    isOpeningModalRef.current = true;
+    const actionGen = ++viewerActionGenRef.current;
     try {
       const files = await openLogViewerSelection();
+      if (actionGen !== viewerActionGenRef.current) return;
       setIsLogViewerModalVisible(true);
       const firstFile = files.at(0);
       if (!firstFile) return;
@@ -75,14 +87,18 @@ export function useAppModals(options: UseAppModalsOptions) {
         addErrorToast(addToast, getMsg('Operations.openLatestArchive'), getMsg('AppModals.logReadStartFailed'), error);
       });
     } catch (error) {
+      if (actionGen !== viewerActionGenRef.current) return;
       // 管理ストアを読めなくても、外部ログを選択する操作は利用できるようにする。
       setIsLogViewerModalVisible(true);
       addErrorToast(addToast, getMsg('Operations.loadLogViewerList'), getMsg('AppModals.logViewerOpenFailed'), error);
+    } finally {
+      isOpeningModalRef.current = false;
     }
   };
 
   /** モーダルを閉じずに別のファイルに切り替える */
   const handleViewerNavigateToFile = (fileKey: string) => {
+    viewerActionGenRef.current += 1;
     openSelectedLogViewer(fileKey).catch((error: unknown) => {
       addErrorToast(addToast, getMsg('Operations.switchLogViewerFile'), getMsg('AppModals.logReadStartFailed'), error);
     });
@@ -90,36 +106,44 @@ export function useAppModals(options: UseAppModalsOptions) {
 
   /** 外部ログファイルを選択し、最初に選んだファイルをビューアで開く */
   const handleSelectExternalFiles = async () => {
+    const actionGen = ++viewerActionGenRef.current;
+    const previousFiles = externalFilesRef.current;
     try {
       const files = await selectExternalLogFiles();
-      if (files === null) return;
+      if (files === null || actionGen !== viewerActionGenRef.current) return;
       // 新しく追加されたファイルのうち最初のものを開く
-      const newFiles = files.filter((f) => !externalFiles.includes(f));
+      const newFiles = files.filter((f) => !previousFiles.includes(f));
       const target = newFiles.length > 0 ? newFiles[0] : files[0];
       openSelectedLogViewer(target).catch((error: unknown) => {
         addErrorToast(addToast, getMsg('Operations.openExternalLog'), getMsg('AppModals.logReadStartFailed'), error);
       });
     } catch (error) {
+      if (actionGen !== viewerActionGenRef.current) return;
       addErrorToast(addToast, getMsg('Operations.selectExternalLog'), getMsg('AppModals.externalLogOpenFailed'), error);
     }
   };
 
   /** 外部ファイル選択を解除し、既定アーカイブストアの最新を自動で開く */
   const handleClearExternalFiles = async () => {
+    const actionGen = ++viewerActionGenRef.current;
     try {
       const files = await clearExternalLogFiles();
+      if (actionGen !== viewerActionGenRef.current) return;
       const firstFile = files.at(0);
       if (!firstFile) return;
       openSelectedLogViewer(firstFile.name).catch((error: unknown) => {
         addErrorToast(addToast, getMsg('Operations.openDefaultArchive'), getMsg('AppModals.logReadStartFailed'), error);
       });
     } catch (error) {
+      if (actionGen !== viewerActionGenRef.current) return;
       addErrorToast(addToast, getMsg('Operations.switchDefaultArchiveFolder'), getMsg('AppModals.defaultFolderSwitchFailed'), error);
     }
   };
 
   /** 削除対象のソースログを取得してクリーンアップ確認モーダルを開く */
   const handleOpenCleanup = async () => {
+    if (isOpeningModalRef.current) return;
+    isOpeningModalRef.current = true;
     try {
       const candidates = await getDeletableSourceLogs();
       if (candidates.logs.length === 0) {
@@ -130,6 +154,8 @@ export function useAppModals(options: UseAppModalsOptions) {
       setIsCleanupModalOpen(true);
     } catch (error) {
       addErrorToast(addToast, getMsg('Operations.loadSourceLogCandidates'), getMsg('AppModals.sourceLogListLoadFailed'), error);
+    } finally {
+      isOpeningModalRef.current = false;
     }
   };
 
@@ -153,6 +179,7 @@ export function useAppModals(options: UseAppModalsOptions) {
 
   /** ログビューアを閉じてストリームと選択状態を破棄する */
   const closeLogViewerModal = () => {
+    viewerActionGenRef.current += 1;
     setIsLogViewerModalVisible(false);
     closeLogViewer();
     clearBatchSelection();

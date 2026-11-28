@@ -162,15 +162,25 @@ export function LogViewerModal({ logViewerData: selectedData, archiveFiles, exte
     }
   }, [activeFilters]);
 
-  // Ctrl+ホイールでログリストをズーム
-  const handleWheel = useCallback((e: React.WheelEvent<HTMLDivElement>) => {
-    if (!selectedData || !e.ctrlKey) return;
-    e.preventDefault();
-    setZoomLevel((prev) => {
-      const next = prev + (e.deltaY < 0 ? zoomStep : -zoomStep);
-      return Math.round(Math.min(zoomMax, Math.max(zoomMin, next)) * 100) / 100;
-    });
-  }, [selectedData]);
+  const hasSelectedData = selectedData !== null;
+
+  // Ctrl+ホイールでログリストをズーム（ブラウザ既定のページ拡大を確実に抑止するため non-passive 登録）
+  useEffect(() => {
+    const listElement = listRef.current;
+    if (!listElement || !hasSelectedData) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      setZoomLevel((prev) => {
+        const next = prev + (e.deltaY < 0 ? zoomStep : -zoomStep);
+        return Math.round(Math.min(zoomMax, Math.max(zoomMin, next)) * 100) / 100;
+      });
+    };
+    listElement.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      listElement.removeEventListener('wheel', handleWheel);
+    };
+  }, [hasSelectedData]);
 
   // 選択した分類のいずれかに一致する行を表示する。入退室は参加・退出の両方を含む。
   const activeMatchKeys = useMemo(() => {
@@ -329,7 +339,7 @@ export function LogViewerModal({ logViewerData: selectedData, archiveFiles, exte
 
           <LogSearchControls key={logViewerData.archive_name} rawLines={logViewerData.raw_lines} isLoaded={selectedData !== null && isLoaded} dialogRef={dialogRef} onJump={jumpToSearchMatch} />
 
-          <div className={styles.logList} ref={listRef} onWheel={handleWheel}>
+          <div className={styles.logList} ref={listRef}>
             {!selectedData && <p className={styles.logEmpty} role="status">{getMsg(hasNoLogs ? 'LogViewer.logsEmpty' : 'LogViewer.selectLog')}</p>}
             {isLoading && (
               <div className={styles.loadingOverlay}>

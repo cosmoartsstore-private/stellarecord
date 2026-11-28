@@ -370,6 +370,13 @@ Function PageLeaveReinstall
       MessageBox MB_ICONEXCLAMATION "$(unableToUninstall)"
       Abort
     ${EndIf}
+
+    ; _?= で $INSTDIR から直接実行した既存 uninstaller は終了後に親側で掃除する。
+    ${If} $WixMode <> 1
+    ${AndIf} "$4" != ""
+      Delete "$4\uninstall.exe"
+      RMDir "$4"
+    ${EndIf}
   reinst_done:
 FunctionEnd
 
@@ -488,14 +495,14 @@ Function .onVerifyInstDir
   System::Alloc $8
   Pop $8
   ${If} $8 == 0
-    MessageBox MB_ICONSTOP|MB_OK "インストール先のパスを解決できません。別のフォルダを選択してください。"
+    MessageBox MB_ICONSTOP|MB_OK "インストール先のパスを解決できません。別のフォルダを選択してください。" /SD IDOK
     Abort
   ${EndIf}
   System::Call 'kernel32::GetFullPathNameW(w r7, i ${NSIS_MAX_STRLEN}, p r8, p 0) i .r9'
   ${If} $9 == 0
   ${OrIf} $9 >= ${NSIS_MAX_STRLEN}
     System::Free $8
-    MessageBox MB_ICONSTOP|MB_OK "インストール先のパスを解決できません。別のフォルダを選択してください。"
+    MessageBox MB_ICONSTOP|MB_OK "インストール先のパスを解決できません。別のフォルダを選択してください。" /SD IDOK
     Abort
   ${EndIf}
   System::Call '*$8(&w${NSIS_MAX_STRLEN} .r0)'
@@ -503,21 +510,21 @@ Function .onVerifyInstDir
   ${StrCase} $0 "$0" "U"
   !insertmacro IsInstallPathUnderRoot "$PROGRAMFILES" $2
   ${If} $2 == 1
-    MessageBox MB_ICONSTOP|MB_OK "このアプリは Program Files 配下へはインストールできません。LocalAppData 配下を選択してください。"
+    MessageBox MB_ICONSTOP|MB_OK "このアプリは Program Files 配下へはインストールできません。LocalAppData 配下を選択してください。" /SD IDOK
     Abort
   ${EndIf}
 
   ${If} ${RunningX64}
     !insertmacro IsInstallPathUnderRoot "$PROGRAMFILES64" $4
     ${If} $4 == 1
-      MessageBox MB_ICONSTOP|MB_OK "このアプリは Program Files 配下へはインストールできません。LocalAppData 配下を選択してください。"
+      MessageBox MB_ICONSTOP|MB_OK "このアプリは Program Files 配下へはインストールできません。LocalAppData 配下を選択してください。" /SD IDOK
       Abort
     ${EndIf}
   ${EndIf}
 
   !insertmacro IsInstallPathUnderRoot "$WINDIR" $6
   ${If} $6 == 1
-    MessageBox MB_ICONSTOP|MB_OK "Windows システム配下にはインストールできません。LocalAppData 配下を選択してください。"
+    MessageBox MB_ICONSTOP|MB_OK "Windows システム配下にはインストールできません。LocalAppData 配下を選択してください。" /SD IDOK
     Abort
   ${EndIf}
 FunctionEnd
@@ -1149,12 +1156,16 @@ Section Uninstall
   ${EndIf}
 
   ; 再試行用の実行ファイルは必須削除と登録解除が完了してから削除する。
-  ClearErrors
-  Delete "$INSTDIR\uninstall.exe"
-  ${If} ${Errors}
-    Abort "削除対象を削除できませんでした。アプリを終了し、アクセス権を確認してから再実行してください。"
+  ; _?= 指定で $INSTDIR\uninstall.exe を直接実行中（更新・再導入の ExecWait 呼び出し）は
+  ; Windows 上で自分自身を削除できないため、呼び出し元の再導入処理側で終了後に削除する。
+  ${If} "$EXEPATH" != "$INSTDIR\uninstall.exe"
+    ClearErrors
+    Delete "$INSTDIR\uninstall.exe"
+    ${If} ${Errors}
+      Abort "削除対象を削除できませんでした。アプリを終了し、アクセス権を確認してから再実行してください。"
+    ${EndIf}
+    RMDir "$INSTDIR"
   ${EndIf}
-  RMDir "$INSTDIR"
 
   !ifmacrodef NSIS_HOOK_POSTUNINSTALL
     !insertmacro NSIS_HOOK_POSTUNINSTALL

@@ -11,7 +11,7 @@
 | Audience           | 開発環境、依存、検証、配布を管理する人                                                                                                                                              |
 | Authority          | package.json/package-lock.json、Cargo.toml/Cargo.lock、src-tauri/Cargo.toml、rust-toolchain.toml、src-tauri/tauri.conf.json/windows、.github/workflows/ci.yml、Vite/lint/format設定 |
 | Related documents  | [README](../README.md)、[Specification](spec.md)、[Architecture](architecture.md)、[Database Schema](database.md)、[Operation Preview](manual.html)                                 |
-| Source review date | 2026-10-31（sourceとの静的照合日。実行試験日ではない）                                                                                                                              |
+| Source review date | 2026-11-27（sourceとの静的照合日。実行試験日ではない）                                                                                                                              |
 
 ## Table of Contents
 
@@ -253,32 +253,32 @@ fontと画像/iconを同梱する。previewはGoogle Fontsを読む別資料。w
 
 ## Verification Commands and CI
 
-| Purpose                  | Command                          | Configuration                                                | Scope                                                          | CI gate                                          |
-| ------------------------ | -------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------ |
-| Frontend test            | npm run test                     | Vitest                                                       | TS/TSX test                                                    | CIはcoverage variant                             |
-| watch                    | npm run test:watch               | Vitest                                                       | 対話watch                                                      | なし                                             |
-| coverage                 | npm run test:coverage            | vite.config.ts                                               | src/**/\*.{ts,tsx}、型宣言/src/test/**除外                     | Frontend必須、数値閾値なし                       |
-| Rust test                | npm run test:rust                | cargo test --locked --workspace --all-targets                | unit/native連携                                                | CIはsrc-tauriでcargo test --locked --all-targets |
-| Prettier                 | npm run format:check             | Prettier設定                                                 | format                                                         | Frontend必須                                     |
-| CSS lint                 | npm run stylelint                | stylelint設定                                                | src/\*_/_.css                                                  | Frontend必須                                     |
-| TS/JS lint               | npm run lint                     | eslint.config.js                                             | warnings 0、module参照規則等                                   | Frontend必須                                     |
-| Rust format              | npm run fmt:check                | cargo fmt --manifest-path src-tauri/Cargo.toml --all --check | Rust format                                                    | continue-on-error: true、参考check               |
-| Rust lint                | npm run clippy                   | --locked --all-targets -- -D warnings                        | workspace lint/局所allow                                       | Rust必須                                         |
-| Frontend build/typecheck | npm run build                    | TypeScript/Vite                                              | 型確認とbundle                                                 | Frontend必須                                     |
-| local統合                | npm run verify                   | package.json                                                 | format→stylelint→lint→coverage→Frontend build→clippy→Rust test | 別jobのCIと同一ではない                          |
-| 配布/実操作              | npm run tauri build / 明示実操作 | NSIS/Windows                                                 | installer/署名/導入/更新/削除                                  | 現CI対象外                                       |
+| Purpose                  | Command                          | Configuration                                                                             | Scope                                                          | CI gate                                                                                                              |
+| ------------------------ | -------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Frontend test            | npm run test                     | Vitest                                                                                    | TS/TSX test                                                    | CIはcoverage variant                                                                                                 |
+| watch                    | npm run test:watch               | Vitest                                                                                    | 対話watch                                                      | なし                                                                                                                 |
+| coverage                 | npm run test:coverage            | vite.config.ts                                                                            | `src/**/*.{ts,tsx}`、型宣言・`src/test/**` 除外                | Frontend必須、数値閾値なし                                                                                           |
+| Rust test                | npm run test:rust                | `cargo test --locked --workspace --all-targets -- --test-threads=1`                       | unit/native連携                                                | CIはsrc-tauriで`RUST_TEST_THREADS=1`・`STELLA_NATIVE_USE_CURRENT_DESKTOP=1`指定の`cargo test --locked --all-targets` |
+| Prettier                 | npm run format:check             | Prettier設定                                                                              | format                                                         | Frontend必須                                                                                                         |
+| CSS lint                 | npm run stylelint                | stylelint設定                                                                             | `src/**/*.css`                                                 | Frontend必須                                                                                                         |
+| TS/JS lint               | npm run lint                     | eslint.config.js                                                                          | warnings 0、module参照規則等                                   | Frontend必須                                                                                                         |
+| Rust format              | npm run fmt:check                | `cargo fmt --manifest-path src-tauri/Cargo.toml --all --check`                            | Rust format                                                    | continue-on-error: true、参考check                                                                                   |
+| Rust lint                | npm run clippy                   | `cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings` | workspace lint/局所allow                                       | Rust必須                                                                                                             |
+| Frontend build/typecheck | npm run build                    | TypeScript/Vite                                                                           | 型確認とbundle                                                 | Frontend必須                                                                                                         |
+| local統合                | npm run verify                   | package.json                                                                              | format→stylelint→lint→coverage→Frontend build→clippy→Rust test | 別jobのCIと同一ではない                                                                                              |
+| 配布/実操作              | npm run tauri build / 明示実操作 | NSIS/Windows                                                                              | installer/署名/導入/更新/削除                                  | 現CI対象外                                                                                                           |
 
-npm run formatとstylelint:fixは書換え用で検査commandではない。verifyにrustfmt/installer生成は含まない。coverage下限は現設定に存在しない。src/app/native-ipcはsrc/test/\*\*除外に含まれない。coverage値/成功件数を全機能確認完了と扱わない。
+npm run formatとstylelint:fixは書換え用で検査commandではない。verifyにrustfmt/installer生成は含まない。coverage下限は現設定に存在しない。`src/app/native-ipc`は`src/test/**`除外に含まれない。coverage値/成功件数を全機能確認完了と扱わない。
 
 ### Test Layout
 
-Frontendはapp/feature/shared近傍の*.test.ts(x)。Rustは各moduleのcfg(test)から隣接*\_tests.rsをincludeし、commands_tests.rsがnative command/IPC/startup等を含む。tests/fixtures/native_launcher.rsはfixtureで、tests直下の独立targetではない。native-ipc補助は通常製品entryへ接続しない。
+Frontendはapp/feature/shared近傍の`*.test.ts(x)`。Rustは各moduleのcfg(test)から隣接`*_tests.rs`をincludeし、`commands_tests.rs`がnative command/IPC/startup等を含む。`tests/fixtures/native_launcher.rs`はfixtureで、tests直下の独立targetではない。native-ipc補助は通常製品entryへ接続しない。
 
 ### CI Definition and Boundaries
 
 master push/master宛PRで起動、同一refの新pushで実行中jobを取消す。Rustはwindows-latest/src-tauri、Frontendはubuntu-latestで別jobとし、両方でNode.js 24とnpm依存を準備する。
 
-- Rust: checkout→setup-node24→repository rootでnpm ci→rustup show→cargo cache→format（参考）→clippy→cargo test。
+- Rust: checkout→setup-node24→repository rootでnpm ci→rustup show→cargo cache→format（参考）→clippy→`RUST_TEST_THREADS=1`・`STELLA_NATIVE_USE_CURRENT_DESKTOP=1`でのcargo test。
 - Frontend: checkout→setup-node24→npm ci→Prettier→Stylelint→ESLint→coverage→build。
 - NSIS生成/署名/installer実操作、coverage数値閾値、coverage artifact uploadは定義されていない。
 

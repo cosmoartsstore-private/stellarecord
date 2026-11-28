@@ -748,4 +748,64 @@ mod tests {
         let markers = collect_db_keyword_markers(&conn, "nonexistent.txt").unwrap();
         assert!(markers.is_empty());
     }
+
+    #[test]
+    fn db_highlight_matches_empty_recipient_friend_request_and_vvmw_spaced_url() {
+        let markers = vec![DbKeywordMarker { text: "Alice".into() }, DbKeywordMarker { text: "フレンド申請本文".into() }];
+        let body = r#"Received Notification: <Notification from username:Alice, sender user id:usr_1111 to  of type: friendRequest, id: frq_1111-2222, created at: 05/01/2026 12:00:00 UTC, details: {{}}, type:friendRequest, m seen:False, message: "フレンド申請本文" >"#;
+        let range = resolve_db_highlight(body, "notification", &markers).unwrap();
+        assert_eq!(highlighted_text(body, &range), "フレンド申請本文");
+
+        let vvmw_spaced = "[VVMW] Deserialized: Player=1, State=2, Time=0, Speed=1, URL(PC)=  https://example.com/spaced  , URL(Quest)=https://example.com/spaced";
+        let vrange = resolve_video_highlight(vvmw_spaced, false).unwrap();
+        assert_eq!(highlighted_text(vvmw_spaced, &vrange), "https://example.com/spaced");
+    }
+
+    #[test]
+    fn sync_plan_skips_archive_with_non_file_or_mismatched_entry_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let source_dir = dir.path().join("source");
+        let archive_dir = dir.path().join("archive");
+        fs::create_dir_all(&source_dir).unwrap();
+        fs::create_dir_all(&archive_dir).unwrap();
+        let source = source_dir.join("output_log_2026-05-01.txt");
+        fs::write(&source, b"source log body").unwrap();
+        let archive = archive_dir.join("output_log_2026-05-01.txt.tar.zst");
+
+        // 1. 先頭エントリが別ファイル名の .tar.zst は安全のため更新計画へ入れない。
+        let other = source_dir.join("output_log_other.txt");
+        fs::write(&other, b"source").unwrap();
+        compress_single_file(&other, &archive).unwrap();
+        assert!(build_archive_sync_plan(&source, &archive_dir).unwrap().is_none());
+
+        // 2. 先頭エントリが通常ファイルでない（ディレクトリ）場合も更新計画へ入れない。
+        let mut tar_bytes = Vec::new();
+        {
+            let mut builder = tar::Builder::new(&mut tar_bytes);
+            let mut header = tar::Header::new_gnu();
+            header.set_entry_type(tar::EntryType::Directory);
+            header.set_size(0);
+            header.set_mode(0o755);
+            header.set_cksum();
+            builder.append_data(&mut header, "output_log_2026-05-01.txt", std::io::empty()).unwrap();
+            builder.finish().unwrap();
+        }
+        fs::write(&archive, zstd::stream::encode_all(tar_bytes.as_slice(), 3).unwrap()).unwrap();
+        assert!(build_archive_sync_plan(&source, &archive_dir).unwrap().is_none());
+    }
+
+    #[test]
+    fn open_folder_rejects_regular_file_and_missing_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("not_a_folder.exe");
+        fs::write(&file, b"stub").unwrap();
+        assert!(open_folder(file.to_str().unwrap()).is_err());
+        assert!(open_folder(dir.path().join("missing_dir").to_str().unwrap()).is_err());
+    }
+
+    #[test]
+    fn collect_directory_size_errors_on_missing_root() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(collect_directory_size(&dir.path().join("missing_root")).is_err());
+    }
 }

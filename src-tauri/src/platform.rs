@@ -91,34 +91,85 @@ pub fn launch_external_process(path: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// COM STA を RAII で管理し、早期 return や panic 時も必ず `CoUninitialize` を呼ぶ。
+#[cfg(windows)]
+struct ComStaGuard;
+
+#[cfg(windows)]
+impl Drop for ComStaGuard {
+    fn drop(&mut self) {
+        unsafe {
+            windows::Win32::System::Com::CoUninitialize();
+        }
+    }
+}
+
+/// 現在のスレッドを COM STA として初期化する。
+#[cfg(windows)]
+fn init_com_sta() -> Result<ComStaGuard, windows::core::HRESULT> {
+    use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
+
+    let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    if hr.is_err() {
+        Err(hr)
+    } else {
+        Ok(ComStaGuard)
+    }
+}
+
+/// `IFileOpenDialog::Show` を実行し、キャンセル (`Ok(false)`) と実エラー (`Err`) を区別する。
+#[cfg(windows)]
+fn show_file_open_dialog(dialog: &windows::Win32::UI::Shell::IFileOpenDialog, owner: windows::Win32::Foundation::HWND, err_context: &str) -> Result<bool, String> {
+    use windows::core::HRESULT;
+    use windows::Win32::Foundation::ERROR_CANCELLED;
+
+    match unsafe { dialog.Show(owner) } {
+        Ok(()) => Ok(true),
+        Err(err) if err.code() == HRESULT::from_win32(ERROR_CANCELLED.0) => Ok(false),
+        Err(err) => Err(utils::command_err(err_context, err)),
+    }
+}
+
+/// `IShellItem` からfilesystemパス文字列を取り出し、COM 確保メモリを必ず解放する。
+#[cfg(windows)]
+fn shell_item_to_path<F>(item: &windows::Win32::UI::Shell::IShellItem, map_err: F) -> Result<String, String>
+where
+    F: FnOnce(windows::core::Error) -> String,
+{
+    use std::os::windows::ffi::OsStringExt;
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::Win32::UI::Shell::SIGDN_FILESYSPATH;
+
+    let display_name = unsafe { item.GetDisplayName(SIGDN_FILESYSPATH) }.map_err(map_err)?;
+    let path = unsafe {
+        let len = (0..).take_while(|&i| *display_name.0.add(i) != 0).count();
+        let slice = std::slice::from_raw_parts(display_name.0, len);
+        std::ffi::OsString::from_wide(slice).to_string_lossy().into_owned()
+    };
+    unsafe { CoTaskMemFree(Some(display_name.0.cast())) };
+    Ok(path)
+}
+
 /// 実行ファイルの親フォルダを開き、そのファイルをエクスプローラーで選択する。
 ///
 /// # Errors
 /// 対象ファイル、COM 初期化、または Shell 操作に失敗した場合にエラーを返す。
 pub fn show_file_in_folder(path: &Path) -> Result<(), String> {
     use windows::core::PCWSTR;
-    use windows::Win32::System::Com::{CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED};
+    use windows::Win32::System::Com::CoTaskMemFree;
     use windows::Win32::UI::Shell::{SHOpenFolderAndSelectItems, SHParseDisplayName};
 
     if !path.is_file() {
         return Err(message!("Platform.showFileInFolder.fileMissing").to_string());
     }
-    let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
-    if hr.is_err() {
-        return Err(utils::command_err(message!("Platform.showFileInFolder.initializeFailed"), hr));
-    }
+    let _com = init_com_sta().map_err(|hr| utils::command_err(message!("Platform.showFileInFolder.initializeFailed"), hr))?;
 
-    let result = (|| {
-        let wide = utils::to_wide(path);
-        let mut item_id_list = std::ptr::null_mut();
-        unsafe { SHParseDisplayName(PCWSTR(wide.as_ptr()), None, &raw mut item_id_list, 0, None) }.map_err(|err| utils::command_err(message!("Platform.showFileInFolder.resolveFailed"), err))?;
-        // 選択配列を省略すると、絶対 PIDL が示すファイルを親フォルダ内で選択する。
-        let result = unsafe { SHOpenFolderAndSelectItems(item_id_list, None, 0) }.map_err(|err| utils::command_err(message!("Platform.showFileInFolder.openFailed"), err));
-        unsafe { CoTaskMemFree(Some(item_id_list.cast())) };
-        result
-    })();
-
-    unsafe { CoUninitialize() };
+    let wide = utils::to_wide(path);
+    let mut item_id_list = std::ptr::null_mut();
+    unsafe { SHParseDisplayName(PCWSTR(wide.as_ptr()), None, &raw mut item_id_list, 0, None) }.map_err(|err| utils::command_err(message!("Platform.showFileInFolder.resolveFailed"), err))?;
+    // 選択配列を省略すると、絶対 PIDL が示すファイルを親フォルダ内で選択する。
+    let result = unsafe { SHOpenFolderAndSelectItems(item_id_list, None, 0) }.map_err(|err| utils::command_err(message!("Platform.showFileInFolder.openFailed"), err));
+    unsafe { CoTaskMemFree(Some(item_id_list.cast())) };
     result
 }
 
@@ -169,40 +220,30 @@ pub fn extract_exe_icon_png(exe_path: &Path) -> Option<Vec<u8>> {
 /// `SHGetImageList(SHIL_JUMBO)` 経由で 256×256 アイコンを取得する。
 fn extract_icon_jumbo(exe_path: &Path) -> Option<Vec<u8>> {
     use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
-    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
     use windows::Win32::UI::Controls::IImageList;
     use windows::Win32::UI::Shell::{SHGetFileInfoW, SHGetImageList, SHFILEINFOW, SHGFI_SYSICONINDEX};
     use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, HICON};
 
+    const SHIL_JUMBO: i32 = 4;
+
     let wide_path = utils::to_wide(exe_path.as_os_str());
+    let _com = init_com_sta().ok();
 
-    let com_ok = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok();
-
-    let result = (|| -> Option<Vec<u8>> {
-        const SHIL_JUMBO: i32 = 4;
-        let mut file_info = SHFILEINFOW::default();
-        #[allow(clippy::cast_possible_truncation)]
-        let ret = unsafe { SHGetFileInfoW(windows::core::PCWSTR(wide_path.as_ptr()), FILE_FLAGS_AND_ATTRIBUTES::default(), Some(&raw mut file_info), std::mem::size_of::<SHFILEINFOW>() as u32, SHGFI_SYSICONINDEX) };
-        if ret == 0 {
-            return None;
-        }
-
-        let image_list: IImageList = unsafe { SHGetImageList(SHIL_JUMBO) }.ok()?;
-
-        let hicon: HICON = unsafe { image_list.GetIcon(file_info.iIcon, 1) }.ok()?;
-        let png = hicon_to_png(hicon);
-        unsafe {
-            let _ = DestroyIcon(hicon);
-        }
-        png
-    })();
-
-    if com_ok {
-        unsafe {
-            CoUninitialize();
-        }
+    let mut file_info = SHFILEINFOW::default();
+    #[allow(clippy::cast_possible_truncation)]
+    let ret = unsafe { SHGetFileInfoW(windows::core::PCWSTR(wide_path.as_ptr()), FILE_FLAGS_AND_ATTRIBUTES::default(), Some(&raw mut file_info), std::mem::size_of::<SHFILEINFOW>() as u32, SHGFI_SYSICONINDEX) };
+    if ret == 0 {
+        return None;
     }
-    result
+
+    let image_list: IImageList = unsafe { SHGetImageList(SHIL_JUMBO) }.ok()?;
+
+    let hicon: HICON = unsafe { image_list.GetIcon(file_info.iIcon, 1) }.ok()?;
+    let png = hicon_to_png(hicon);
+    unsafe {
+        let _ = DestroyIcon(hicon);
+    }
+    png
 }
 
 /// `ExtractIconExW` による 32×32 フォールバック。
@@ -230,7 +271,7 @@ fn hicon_to_png(hicon: windows::Win32::UI::WindowsAndMessaging::HICON) -> Option
     use std::io::Cursor;
 
     use image::{ImageFormat, RgbaImage};
-    use windows::Win32::Graphics::Gdi::{CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS};
+    use windows::Win32::Graphics::Gdi::{CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, RGBQUAD};
     use windows::Win32::UI::WindowsAndMessaging::GetIconInfo;
 
     let mut icon_info = windows::Win32::UI::WindowsAndMessaging::ICONINFO::default();
@@ -254,29 +295,33 @@ fn hicon_to_png(hicon: windows::Win32::UI::WindowsAndMessaging::HICON) -> Option
 
     let width = bmp.bmWidth;
     let height = bmp.bmHeight;
-    if width <= 0 || height <= 0 {
+    let (Ok(w), Ok(h)) = (u32::try_from(width), u32::try_from(height)) else {
         cleanup_bitmaps();
         return None;
-    }
-
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let (w, h) = (width as u32, height as u32);
-
-    #[allow(clippy::cast_possible_truncation)]
-    let mut info_header = BITMAPINFOHEADER {
-        biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
-        biWidth: width,
-        biHeight: -height, // 負値で top-down (上から下へ並ぶ DIB)
-        biPlanes: 1,
-        biBitCount: 32,
-        biCompression: BI_RGB.0,
-        ..Default::default()
+    };
+    let Some(pixel_bytes) = (w > 0 && h > 0).then(|| usize::try_from(w).ok()?.checked_mul(usize::try_from(h).ok()?)?.checked_mul(4)).flatten() else {
+        cleanup_bitmaps();
+        return None;
     };
 
-    let mut pixels = vec![0u8; (w * h * 4) as usize];
+    #[allow(clippy::cast_possible_truncation)]
+    let mut bmi = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width,
+            biHeight: -height, // 負値で top-down (上から下へ並ぶ DIB)
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
+        bmiColors: [RGBQUAD::default()],
+    };
+
+    let mut pixels = vec![0u8; pixel_bytes];
     let hdc = unsafe { CreateCompatibleDC(None) };
 
-    let scan_result = unsafe { GetDIBits(hdc, color_bmp, 0, h, Some(pixels.as_mut_ptr().cast()), (&raw mut info_header).cast(), DIB_RGB_COLORS) };
+    let scan_result = unsafe { GetDIBits(hdc, color_bmp, 0, h, Some(pixels.as_mut_ptr().cast()), &raw mut bmi, DIB_RGB_COLORS) };
 
     let _ = unsafe { DeleteDC(hdc) };
     cleanup_bitmaps();
@@ -382,51 +427,33 @@ pub fn read_exe_display_name(exe_path: &Path) -> Option<String> {
 /// # Errors
 /// COM 初期化やダイアログ生成に失敗した場合にエラーを返す。
 pub fn pick_exe_file_dialog() -> Result<Option<String>, String> {
-    use std::os::windows::ffi::OsStringExt;
-
     use windows::core::{HSTRING, PCWSTR};
-    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
+    use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
+    use windows::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
     use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
-    use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, FOS_FILEMUSTEXIST, FOS_PATHMUSTEXIST, SIGDN_FILESYSPATH};
+    use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, FOS_FILEMUSTEXIST, FOS_PATHMUSTEXIST};
 
-    let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
-    if hr.is_err() {
-        return Err(format!(message!("Platform.pickExeFileDialog.failed"), hr = hr));
+    let owner = unsafe { GetActiveWindow() };
+    let _com = init_com_sta().map_err(|hr| format!(message!("Platform.pickExeFileDialog.failed"), hr = hr))?;
+
+    let dialog: IFileOpenDialog = unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }.map_err(|e| format!(message!("Platform.pickExeFileDialog.fileLogCreateFailed"), e = e))?;
+
+    let filter_name = HSTRING::from(message!("Platform.pickExeFileDialog.fileText"));
+    let filter_spec = HSTRING::from("*.exe");
+    let filters = [COMDLG_FILTERSPEC { pszName: PCWSTR(filter_name.as_ptr()), pszSpec: PCWSTR(filter_spec.as_ptr()) }];
+
+    unsafe {
+        dialog.SetFileTypes(&filters).map_err(|e| format!(message!("Platform.pickExeFileDialog.settingsFailed"), e = e))?;
+        dialog.SetOptions(FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST).map_err(|e| format!(message!("Platform.pickExeFileDialog.dialogOptionsFailed"), e = e))?;
     }
 
-    let result = (|| -> Result<Option<String>, String> {
-        let dialog: IFileOpenDialog = unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }.map_err(|e| format!(message!("Platform.pickExeFileDialog.fileLogCreateFailed"), e = e))?;
+    if !show_file_open_dialog(&dialog, owner, message!("Platform.pickExeFileDialog.showFailed"))? {
+        return Ok(None);
+    }
 
-        let filter_name = HSTRING::from(message!("Platform.pickExeFileDialog.fileText"));
-        let filter_spec = HSTRING::from("*.exe");
-        let filters = [COMDLG_FILTERSPEC { pszName: PCWSTR(filter_name.as_ptr()), pszSpec: PCWSTR(filter_spec.as_ptr()) }];
-
-        unsafe {
-            dialog.SetFileTypes(&filters).map_err(|e| format!(message!("Platform.pickExeFileDialog.settingsFailed"), e = e))?;
-            dialog.SetOptions(FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST).map_err(|e| format!(message!("Platform.pickExeFileDialog.dialogOptionsFailed"), e = e))?;
-        }
-
-        let hr = unsafe { dialog.Show(None) };
-        if hr.is_err() {
-            return Ok(None);
-        }
-
-        let item = unsafe { dialog.GetResult() }.map_err(|e| format!(message!("Platform.pickExeFileDialog.resultReadFailed"), e = e))?;
-        let display_name = unsafe { item.GetDisplayName(SIGDN_FILESYSPATH) }.map_err(|e| format!(message!("Platform.pickExeFileDialog.filePathReadFailed"), e = e))?;
-
-        let path = unsafe {
-            let len = (0..).take_while(|&i| *display_name.0.add(i) != 0).count();
-            let slice = std::slice::from_raw_parts(display_name.0, len);
-            std::ffi::OsString::from_wide(slice).to_string_lossy().into_owned()
-        };
-
-        unsafe { windows::Win32::System::Com::CoTaskMemFree(Some(display_name.0.cast())) };
-
-        Ok(Some(path))
-    })();
-
-    unsafe { CoUninitialize() };
-    result
+    let item = unsafe { dialog.GetResult() }.map_err(|e| format!(message!("Platform.pickExeFileDialog.resultReadFailed"), e = e))?;
+    let path = shell_item_to_path(&item, |e| format!(message!("Platform.pickExeFileDialog.filePathReadFailed"), e = e))?;
+    Ok(Some(path))
 }
 
 /// ログ読込元を選択する。実在するfilesystemフォルダだけを受け入れる。
@@ -435,49 +462,32 @@ pub fn pick_exe_file_dialog() -> Result<Option<String>, String> {
 /// # Errors
 /// COM 初期化、ダイアログ操作、または選択結果の取得に失敗した場合にエラーを返す。
 pub fn pick_log_source_directory_dialog(current: Option<&Path>) -> Result<Option<String>, String> {
-    use std::os::windows::ffi::OsStringExt;
-
-    use windows::core::{HRESULT, HSTRING, PCWSTR};
-    use windows::Win32::Foundation::ERROR_CANCELLED;
-    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
+    use windows::core::{HSTRING, PCWSTR};
+    use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
     use windows::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
-    use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, IShellItem, SHCreateItemFromParsingName, FOS_FORCEFILESYSTEM, FOS_PATHMUSTEXIST, FOS_PICKFOLDERS, SIGDN_FILESYSPATH};
+    use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, IShellItem, SHCreateItemFromParsingName, FOS_FORCEFILESYSTEM, FOS_PATHMUSTEXIST, FOS_PICKFOLDERS};
 
     let owner = unsafe { GetActiveWindow() };
-    let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
-    if hr.is_err() {
-        return Err(format!(message!("Platform.pickLogSourceDirectoryDialog.initializeFailed"), hr = hr));
-    }
+    let _com = init_com_sta().map_err(|hr| format!(message!("Platform.pickLogSourceDirectoryDialog.initializeFailed"), hr = hr))?;
 
-    let result = (|| -> Result<Option<String>, String> {
-        let dialog: IFileOpenDialog = unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }.map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.createFailed"), err))?;
-        unsafe {
-            let options = dialog.GetOptions().map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.optionsFailed"), err))?;
-            dialog.SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST).map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.optionsFailed"), err))?;
-            dialog.SetTitle(&HSTRING::from(message!("Platform.pickLogSourceDirectoryDialog.title"))).map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.optionsFailed"), err))?;
-            if let Some(current) = current.filter(|path| path.is_dir()) {
-                let wide = utils::to_wide(current);
-                let folder: IShellItem = SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None).map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.folderFailed"), err))?;
-                dialog.SetFolder(&folder).map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.folderFailed"), err))?;
-            }
-            // 所有者を指定し、選択中の前面表示とメイン画面の操作抑止を Windows に委ねる。
-            if let Err(err) = dialog.Show(owner) {
-                if err.code() == HRESULT::from_win32(ERROR_CANCELLED.0) {
-                    return Ok(None);
-                }
-                return Err(utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.showFailed"), err));
-            }
-            let item = dialog.GetResult().map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.resultFailed"), err))?;
-            let display_name = item.GetDisplayName(SIGDN_FILESYSPATH).map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.resultFailed"), err))?;
-            let len = (0..).take_while(|&index| *display_name.0.add(index) != 0).count();
-            let path = std::ffi::OsString::from_wide(std::slice::from_raw_parts(display_name.0, len)).to_string_lossy().into_owned();
-            CoTaskMemFree(Some(display_name.0.cast()));
-            Ok(Some(path))
+    let dialog: IFileOpenDialog = unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }.map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.createFailed"), err))?;
+    unsafe {
+        let options = dialog.GetOptions().map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.optionsFailed"), err))?;
+        dialog.SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST).map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.optionsFailed"), err))?;
+        dialog.SetTitle(&HSTRING::from(message!("Platform.pickLogSourceDirectoryDialog.title"))).map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.optionsFailed"), err))?;
+        if let Some(current) = current.filter(|path| path.is_dir()) {
+            let wide = utils::to_wide(current);
+            let folder: IShellItem = SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None).map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.folderFailed"), err))?;
+            dialog.SetFolder(&folder).map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.folderFailed"), err))?;
         }
-    })();
-
-    unsafe { CoUninitialize() };
-    result
+    }
+    // 所有者を指定し、選択中の前面表示とメイン画面の操作抑止を Windows に委ねる。
+    if !show_file_open_dialog(&dialog, owner, message!("Platform.pickLogSourceDirectoryDialog.showFailed"))? {
+        return Ok(None);
+    }
+    let item = unsafe { dialog.GetResult() }.map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.resultFailed"), err))?;
+    let path = shell_item_to_path(&item, |err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.resultFailed"), err))?;
+    Ok(Some(path))
 }
 
 /// ネイティブファイル選択ダイアログでログファイルを複数選択する。
@@ -487,60 +497,43 @@ pub fn pick_log_source_directory_dialog(current: Option<&Path>) -> Result<Option
 pub fn pick_log_files_dialog() -> Result<Vec<String>, String> {
     #[cfg(windows)]
     {
-        use std::os::windows::ffi::OsStringExt;
-
         use windows::core::{HSTRING, PCWSTR};
-        use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
+        use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
+        use windows::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
         use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
-        use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_PATHMUSTEXIST, SIGDN_FILESYSPATH};
+        use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_PATHMUSTEXIST};
 
-        let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
-        if hr.is_err() {
-            return Err(format!(message!("Platform.pickLogFilesDialog.failed"), hr = hr));
+        let owner = unsafe { GetActiveWindow() };
+        let _com = init_com_sta().map_err(|hr| format!(message!("Platform.pickLogFilesDialog.failed"), hr = hr))?;
+
+        let dialog: IFileOpenDialog = unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }.map_err(|e| format!(message!("Platform.pickLogFilesDialog.fileLogCreateFailed"), e = e))?;
+
+        let filter_name = HSTRING::from(message!("Platform.pickLogFilesDialog.logTarZstdText"));
+        let filter_spec = HSTRING::from("output_log_*.txt;output_log_*.tar.zst");
+        let all_name = HSTRING::from(message!("Platform.pickLogFilesDialog.fileText"));
+        let all_spec = HSTRING::from("*.*");
+        let filters = [COMDLG_FILTERSPEC { pszName: PCWSTR(filter_name.as_ptr()), pszSpec: PCWSTR(filter_spec.as_ptr()) }, COMDLG_FILTERSPEC { pszName: PCWSTR(all_name.as_ptr()), pszSpec: PCWSTR(all_spec.as_ptr()) }];
+
+        unsafe {
+            dialog.SetFileTypes(&filters).map_err(|e| format!(message!("Platform.pickLogFilesDialog.settingsFailed"), e = e))?;
+            dialog.SetOptions(FOS_ALLOWMULTISELECT | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST).map_err(|e| format!(message!("Platform.pickLogFilesDialog.dialogOptionsFailed"), e = e))?;
         }
 
-        let result = (|| -> Result<Vec<String>, String> {
-            let dialog: IFileOpenDialog = unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }.map_err(|e| format!(message!("Platform.pickLogFilesDialog.fileLogCreateFailed"), e = e))?;
+        if !show_file_open_dialog(&dialog, owner, message!("Platform.pickLogFilesDialog.showFailed"))? {
+            return Ok(Vec::new());
+        }
 
-            let filter_name = HSTRING::from(message!("Platform.pickLogFilesDialog.logTarZstdText"));
-            let filter_spec = HSTRING::from("output_log_*.txt;output_log_*.tar.zst");
-            let all_name = HSTRING::from(message!("Platform.pickLogFilesDialog.fileText"));
-            let all_spec = HSTRING::from("*.*");
-            let filters = [COMDLG_FILTERSPEC { pszName: PCWSTR(filter_name.as_ptr()), pszSpec: PCWSTR(filter_spec.as_ptr()) }, COMDLG_FILTERSPEC { pszName: PCWSTR(all_name.as_ptr()), pszSpec: PCWSTR(all_spec.as_ptr()) }];
+        let results = unsafe { dialog.GetResults() }.map_err(|e| format!(message!("Platform.pickLogFilesDialog.resultReadFailed"), e = e))?;
+        let count = unsafe { results.GetCount() }.map_err(|e| format!(message!("Platform.pickLogFilesDialog.readFailed"), e = e))?;
 
-            unsafe {
-                dialog.SetFileTypes(&filters).map_err(|e| format!(message!("Platform.pickLogFilesDialog.settingsFailed"), e = e))?;
-                dialog.SetOptions(FOS_ALLOWMULTISELECT | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST).map_err(|e| format!(message!("Platform.pickLogFilesDialog.dialogOptionsFailed"), e = e))?;
-            }
+        let mut paths = Vec::with_capacity(count as usize);
+        for i in 0..count {
+            let item = unsafe { results.GetItemAt(i) }.map_err(|e| format!(message!("Platform.pickLogFilesDialog.selectedItemReadFailed"), e = e))?;
+            let path = shell_item_to_path(&item, |e| format!(message!("Platform.pickLogFilesDialog.filePathReadFailed"), e = e))?;
+            paths.push(path);
+        }
 
-            let hr = unsafe { dialog.Show(None) };
-            if hr.is_err() {
-                return Ok(Vec::new());
-            }
-
-            let results = unsafe { dialog.GetResults() }.map_err(|e| format!(message!("Platform.pickLogFilesDialog.resultReadFailed"), e = e))?;
-            let count = unsafe { results.GetCount() }.map_err(|e| format!(message!("Platform.pickLogFilesDialog.readFailed"), e = e))?;
-
-            let mut paths = Vec::with_capacity(count as usize);
-            for i in 0..count {
-                let item = unsafe { results.GetItemAt(i) }.map_err(|e| format!(message!("Platform.pickLogFilesDialog.selectedItemReadFailed"), e = e))?;
-                let display_name = unsafe { item.GetDisplayName(SIGDN_FILESYSPATH) }.map_err(|e| format!(message!("Platform.pickLogFilesDialog.filePathReadFailed"), e = e))?;
-                let path = unsafe {
-                    let len = (0..).take_while(|&j| *display_name.0.add(j) != 0).count();
-                    let slice = std::slice::from_raw_parts(display_name.0, len);
-                    std::ffi::OsString::from_wide(slice).to_string_lossy().into_owned()
-                };
-                unsafe {
-                    windows::Win32::System::Com::CoTaskMemFree(Some(display_name.0.cast()));
-                }
-                paths.push(path);
-            }
-
-            Ok(paths)
-        })();
-
-        unsafe { CoUninitialize() };
-        result
+        Ok(paths)
     }
 
     #[cfg(not(windows))]

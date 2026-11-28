@@ -82,6 +82,27 @@ pub fn is_sql_identifier(value: &str) -> bool {
     !value.is_empty() && value.chars().all(|character| character.is_ascii_alphanumeric() || character == '_')
 }
 
+/// 書き込み中の `VRChat` 生ログも含め、共有読み取りモードでファイルを開く。
+///
+/// Windows では読み書き・削除共有フラグを付与し、元ログをロックせず読み取りのみ行う。
+///
+/// # Errors
+/// ファイルが存在しない、権限不足、または共有制約により開けない場合に I/O エラーを返す。
+pub fn open_file_shared_read(path: &std::path::Path) -> io::Result<fs::File> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows::Win32::Storage::FileSystem::{FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE};
+
+        OpenOptions::new().read(true).share_mode(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0 | FILE_SHARE_DELETE.0).open(path)
+    }
+
+    #[cfg(not(windows))]
+    {
+        fs::File::open(path)
+    }
+}
+
 /// ログ1行の無効 UTF-8 バイトだけを置換し、行末の改行を取り除く。
 pub fn decode_log_line_lossy(bytes: &[u8]) -> String {
     let line = bytes.strip_suffix(b"\n").unwrap_or(bytes);

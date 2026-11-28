@@ -4,9 +4,13 @@ import { flushSync } from 'react-dom';
 import type { ArchiveFileItem, LogViewerChunk, LogViewerData } from '../models/types';
 import { launchEnhancedImport, launchStartupArchiveImport, loadArchiveFiles, pickLogFiles, startExternalLogViewerStream, startLogViewerStream } from '../services/archiveService';
 
-/** 受信チャンクを蓄積データにマージする（純粋関数） */
-function appendChunk(data: LogViewerData, chunk: LogViewerChunk): LogViewerData {
-  return { ...data, timestamps: data.timestamps.concat(chunk.timestamps), levels: data.levels.concat(chunk.levels), categories: data.categories.concat(chunk.categories), raw_lines: data.raw_lines.concat(chunk.raw_lines), highlights: data.highlights.concat(chunk.highlights) };
+/** 受信チャンクをミュータブルバッファへ O(チャンク長) で追記する */
+function appendChunkInPlace(target: LogViewerData, chunk: LogViewerChunk): void {
+  for (const ts of chunk.timestamps) target.timestamps.push(ts);
+  for (const level of chunk.levels) target.levels.push(level);
+  for (const category of chunk.categories) target.categories.push(category);
+  for (const rawLine of chunk.raw_lines) target.raw_lines.push(rawLine);
+  for (const highlight of chunk.highlights) target.highlights.push(highlight);
 }
 
 /** 新規ストリーム用の空のLogViewerDataを生成する */
@@ -28,8 +32,8 @@ function emptyViewerData(archiveName: string): LogViewerData {
  * ストリーミング設計:
  * 1. openStreamForFile が一意のセッションIDでTauri IPCコマンドを送信
  * 2. Rust側が .tar.zst を解凍・パースし、セッションIDタグ付きで log_viewer_chunk を発行
- * 3. チャンクは pendingChunksRef にバッファされ、100msタイマーでReact状態に一括反映
- *    （チャンク毎の再レンダリングによるバーチャライザの性能劣化を防ぐため）
+ * 3. チャンクは pendingChunksRef にバッファされ、100msタイマーで streamBufferRef へ追記し
+ *    1回の setLogViewerData でシャロースナップショットをReact状態へ反映（O(N²)コピーを回避）
  * 4. log_viewer_done でストリーム完了を検知し、残バッファを即時フラッシュ
  * 5. セッションID照合により、ファイル切替時の旧ストリームイベントを破棄
  */
@@ -37,6 +41,7 @@ export function useArchiveState() {
   const [archiveFiles, setArchiveFiles] = useState<ArchiveFileItem[]>([]);
   const [logViewerData, setLogViewerData] = useState<LogViewerData | null>(null);
   const [isLogViewerLoaded, setIsLogViewerLoaded] = useState(false);
+  const [isSwitchingArchiveList, setIsSwitchingArchiveList] = useState(false);
   /** ユーザーが選択した外部ログファイルの絶対パス一覧 */
   const [externalFiles, setExternalFiles] = useState<string[]>([]);
 
@@ -44,6 +49,8 @@ export function useArchiveState() {
   const unlistenRef = useRef<(() => void) | null>(null);
   /** close・ファイル切替後に旧ストリームの非同期処理を無効化する世代番号 */
   const streamGenerationRef = useRef(0);
+  /** 受信済み行データを O(N) で蓄積するストリームバッファ */
+  const streamBufferRef = useRef<LogViewerData | null>(null);
 
   // フラッシュ間隔の間にチャンクを蓄積し、React更新を集約する
   const pendingChunksRef = useRef<LogViewerChunk[]>([]);
@@ -63,6 +70,7 @@ export function useArchiveState() {
   /** イベントリスナーを解除してチャンク受信を停止する */
   const stopStream = useCallback(() => {
     streamGenerationRef.current += 1;
+    streamBufferRef.current = null;
     if (flushTimerRef.current) {
       clearTimeout(flushTimerRef.current);
       flushTimerRef.current = null;
@@ -77,8 +85,12 @@ export function useArchiveState() {
   const flushChunks = useCallback(() => {
     flushTimerRef.current = null;
     const chunks = pendingChunksRef.current.splice(0);
-    if (chunks.length === 0) return;
-    setLogViewerData((prev) => (prev ? chunks.reduce(appendChunk, prev) : prev));
+    const buffer = streamBufferRef.current;
+    if (chunks.length === 0 || !buffer) return;
+    for (const chunk of chunks) {
+      appendChunkInPlace(buffer, chunk);
+    }
+    setLogViewerData({ ...buffer });
   }, []);
 
   /** 指定ファイルのストリーミングビューアセッションを開始する */
@@ -110,9 +122,11 @@ export function useArchiveState() {
 
       // listen() の解決前にcloseされても、解決直後に購読を解除できるよう先に登録する。
       unlistenRef.current = cleanup;
+      const initialBuffer = emptyViewerData(fileKey);
+      streamBufferRef.current = initialBuffer;
 
       flushSync(() => {
-        setLogViewerData(emptyViewerData(fileKey));
+        setLogViewerData({ ...initialBuffer });
         setIsLogViewerLoaded(false);
       });
 
@@ -157,7 +171,8 @@ export function useArchiveState() {
           ? await startExternalLogViewerStream(fileKey, sessionId)
           : await startLogViewerStream(fileKey, sessionId);
         if (isCurrentGeneration()) {
-          setLogViewerData((prev) => (prev ? { ...prev, source_name: meta.source_name } : prev));
+          initialBuffer.source_name = meta.source_name;
+          setLogViewerData({ ...initialBuffer });
         }
         return meta.archive_name;
       } catch (error) {
@@ -215,7 +230,12 @@ export function useArchiveState() {
     setLogViewerData(null);
     setIsLogViewerLoaded(false);
     updateExternalFiles([]);
-    return loadArchiveSelection();
+    setIsSwitchingArchiveList(true);
+    try {
+      return await loadArchiveSelection();
+    } finally {
+      setIsSwitchingArchiveList(false);
+    }
   }, [loadArchiveSelection, stopStream, updateExternalFiles]);
 
   /** 選択されたアーカイブファイルのバッチインポートを実行する */
@@ -246,9 +266,10 @@ export function useArchiveState() {
     };
   }, [stopStream]);
 
-  // 空のビューアデータがあり読み込み未完了の場合のみローディング状態
+  // 空のビューアデータがあり読み込み未完了、またはアーカイブ一覧切替中の場合のみローディング状態
   const isLogViewerLoading =
-    logViewerData !== null && logViewerData.raw_lines.length === 0 && !isLogViewerLoaded;
+    isSwitchingArchiveList ||
+    (logViewerData !== null && logViewerData.raw_lines.length === 0 && !isLogViewerLoaded);
 
   return {
     archiveFiles,

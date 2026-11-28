@@ -84,4 +84,25 @@ describe('アプリ登録入力', () => {
     fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }));
     expect(close).toHaveBeenCalledOnce();
   });
+
+  it('登録送信中は操作ボタンとEscape閉じを抑止し二重登録を防ぐ', async () => {
+    const confirm = vi.fn();
+    const close = vi.fn();
+    const { rerender } = render(<RegisterAppModal onClose={close} onConfirm={confirm} />);
+    fireEvent.click(screen.getByRole('button', { name: '選択' }));
+    await waitFor(() => { expect(screen.getByLabelText<HTMLInputElement>('アプリ名').value).toBe('Sample'); });
+
+    rerender(<RegisterAppModal isSubmitting onClose={close} onConfirm={confirm} />);
+    const dialog = screen.getByRole('dialog', { name: 'アプリを登録' });
+    expect(dialog.getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '登録' }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '選択' }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'キャンセル' }).disabled).toBe(true);
+
+    const cancel = new Event('cancel', { bubbles: false, cancelable: true });
+    fireEvent(dialog, cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+  });
 });

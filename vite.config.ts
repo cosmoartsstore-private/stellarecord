@@ -1,9 +1,20 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
+  optimizeDeps: {
+    entries: ['index.html'],
+  },
+  server: {
+    port: 5173,
+    strictPort: true,
+    watch: {
+      ignored: ['**/.claude/**', '**/src-tauri/**', '**/target/**'],
+    },
+  },
   test: {
+    exclude: [...configDefaults.exclude, '.claude/**', 'src-tauri/**', 'target/**'],
     // Windowsで画面テストのworker初期化が停止するため、実行方式と同時数を固定する。
     pool: 'threads',
     maxWorkers: 2,

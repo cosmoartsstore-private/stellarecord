@@ -11,7 +11,7 @@ SQLiteのschemaと、ログ本文・設定・運用データの保存契約を�
 | Audience           | データを変更・参照する開発者、backupや削除範囲を確認する人                                                                                                                    |
 | Authority          | `src-tauri/src/analyze/db.rs`（MAIN_SCHEMA / MAIN_VIEWS）、`analyze/mod.rs`、`commands/archive.rs`、`config.rs`、`utils.rs`（同じsrc配下）、`src-tauri/windows/installer.nsi` |
 | Related documents  | [README](../README.md)、[Specification](spec.md)、[Architecture](architecture.md)、[Tech Stack](tech-stack.md)、[Operation Preview](manual.html)                              |
-| Source review date | 2026-10-23（sourceとの静的照合日。実行試験日ではない）                                                                                                                        |
+| Source review date | 2026-11-27（sourceとの静的照合日。実行試験日ではない）                                                                                                                        |
 
 ## Table of Contents
 
@@ -107,18 +107,20 @@ SQLite はストレージクラスのみを持ち、宣言型は親和性ヒン�
 
 ### Windows Registry
 
-| Key                                                  | Value Name                   | Type      | Description                               |
-| ---------------------------------------------------- | ---------------------------- | --------- | ----------------------------------------- |
-| `HKCU\Software\CosmoArtsStore\StellaRecord`          | `InstallLocation`            | REG_SZ    | NSIS が書き込むインストール先             |
-| 同上                                                 | `ArchivePath`                | REG_SZ    | アーカイブストア（空ならデフォルト）      |
-| 同上                                                 | `DbPath`                     | REG_SZ    | DB ファイル（空ならデフォルト）           |
-| 同上                                                 | `SourceLogPath`              | REG_SZ    | ログ読込元（空ならPolarisの既定フォルダ） |
-| 同上                                                 | `EnableStartup`              | REG_DWORD | 自動起動 ON/OFF                           |
-| 同上                                                 | `StartupPreferenceSet`       | REG_DWORD | Windows自動起動を選択済みか               |
-| 同上                                                 | `StartupImportEnabled`       | REG_DWORD | 起動時取込の許可                          |
-| 同上                                                 | `StartupImportPreferenceSet` | REG_DWORD | 起動時取込の許可を選択済みか              |
-| `HKCU\Software\CosmoArtsStore\Polaris`               | `CapacityThresholdBytes`     | REG_QWORD | アーカイブ警告ライン                      |
-| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | `StellaRecord`               | REG_SZ    | 自動起動コマンド                          |
+| Key                                                  | Value Name                   | Type      | Description                                                                                          |
+| ---------------------------------------------------- | ---------------------------- | --------- | ---------------------------------------------------------------------------------------------------- |
+| `HKCU\Software\CosmoArtsStore\StellaRecord`          | `InstallLocation`            | REG_SZ    | NSIS が書き込むインストール先                                                                        |
+| 同上                                                 | `ArchivePath`                | REG_SZ    | アーカイブストア（空ならデフォルト）                                                                 |
+| 同上                                                 | `DbPath`                     | REG_SZ    | DB ファイル（空ならデフォルト）                                                                      |
+| 同上                                                 | `SourceLogPath`              | REG_SZ    | ログ読込元（空ならPolarisの既定フォルダ）                                                            |
+| 同上                                                 | `EnableStartup`              | REG_DWORD | 自動起動 ON/OFF                                                                                      |
+| 同上                                                 | `StartupPreferenceSet`       | REG_DWORD | Windows自動起動を選択済みか                                                                          |
+| 同上                                                 | `StartupImportEnabled`       | REG_DWORD | 起動時取込の許可                                                                                     |
+| 同上                                                 | `StartupImportPreferenceSet` | REG_DWORD | 起動時取込の許可を選択済みか                                                                         |
+| `HKCU\Software\CosmoArtsStore\Polaris`               | `InstallLocation`            | REG_SZ    | Polaris のインストール先（`SourceLogPath` 未指定時の既定読込元解決に参照）                           |
+| 同上                                                 | `ArchivePath`                | REG_SZ    | Polaris 側アーカイブ保存先（管理設定保存時に既存値を保持して書き戻す。読込元 fallback には使わない） |
+| 同上                                                 | `CapacityThresholdBytes`     | REG_QWORD | アーカイブ警告ライン                                                                                 |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | `StellaRecord`               | REG_SZ    | 自動起動コマンド                                                                                     |
 
 ### LocalStorage
 
@@ -318,7 +320,7 @@ find_usersは複数sessionに共有する最新表示名、appsはログと独�
 **Indexes**
 
 - `idx_visits_join_time (join_time)` — DB プレビューのデフォルトソート
-- `idx_visits_session_id (session_id)` — `visit_summary` ビューの集計用
+- `idx_visits_session_id (session_id)` — 再取り込み時のセッション単位削除・ビューア用マーカー照会
 
 **`instance_type` の値**
 
@@ -390,22 +392,22 @@ VRChat ログの生ラベルをそのまま格納する（ログ忠実保存方�
 
 VRChat の通知履歴。`is_collectible_notification()` でフィルタされた 5 種類のみを格納する。
 
-| Column                 | Type     | Nullable | Default       | Description                    |
-| ---------------------- | -------- | -------- | ------------- | ------------------------------ |
-| `id`                   | INTEGER  | NO       | AUTOINCREMENT | プライマリキー                 |
-| `session_id`           | INTEGER  | NO       | -             | 受信セッション                 |
-| `notif_id`             | TEXT     | YES      | NULL          | VRChat 側の通知 ID (`not_xxx`) |
-| `notif_type`           | TEXT     | NO       | -             | 通知種別                       |
-| `sender_user_id`       | TEXT     | YES      | NULL          | 送信者の VRChat ID             |
-| `sender_name`          | TEXT     | YES      | NULL          | 送信者表示名                   |
-| `message`              | TEXT     | YES      | NULL          | 通知本文                       |
-| `created_at`           | DATETIME | YES      | NULL          | 通知元での生成時刻             |
-| `received_at`          | DATETIME | NO       | -             | アプリでの観測時刻             |
-| `target_world_name`    | TEXT     | YES      | NULL          | 招待先ワールド名               |
-| `target_instance_id`   | TEXT     | YES      | NULL          | 招待先インスタンス ID          |
-| `target_instance_type` | TEXT     | YES      | NULL          | 招待先公開区分                 |
-| `target_owner`         | TEXT     | YES      | NULL          | 招待先インスタンスオーナー     |
-| `target_region`        | TEXT     | YES      | NULL          | 招待先リージョン               |
+| Column                 | Type     | Nullable | Default       | Description                                |
+| ---------------------- | -------- | -------- | ------------- | ------------------------------------------ |
+| `id`                   | INTEGER  | NO       | AUTOINCREMENT | プライマリキー                             |
+| `session_id`           | INTEGER  | NO       | -             | 受信セッション                             |
+| `notif_id`             | TEXT     | YES      | NULL          | VRChat 側の通知 ID (`not_xxx` / `frq_xxx`) |
+| `notif_type`           | TEXT     | NO       | -             | 通知種別                                   |
+| `sender_user_id`       | TEXT     | YES      | NULL          | 送信者の VRChat ID                         |
+| `sender_name`          | TEXT     | YES      | NULL          | 送信者表示名                               |
+| `message`              | TEXT     | YES      | NULL          | 通知本文                                   |
+| `created_at`           | DATETIME | YES      | NULL          | 通知元での生成時刻                         |
+| `received_at`          | DATETIME | NO       | -             | アプリでの観測時刻                         |
+| `target_world_name`    | TEXT     | YES      | NULL          | 招待先ワールド名                           |
+| `target_instance_id`   | TEXT     | YES      | NULL          | 招待先インスタンス ID                      |
+| `target_instance_type` | TEXT     | YES      | NULL          | 招待先公開区分                             |
+| `target_owner`         | TEXT     | YES      | NULL          | 招待先インスタンスオーナー                 |
+| `target_region`        | TEXT     | YES      | NULL          | 招待先リージョン                           |
 
 **Constraints**
 
@@ -628,19 +630,19 @@ LEFT JOIN visits v ON v.id = s.visit_id;
 
 UNIQUE 制約による自動生成インデックスを除く、明示的に作成されるインデックス一覧。
 
-| Index                        | Table           | Columns       | Purpose                            |
-| ---------------------------- | --------------- | ------------- | ---------------------------------- |
-| `idx_visits_join_time`       | `visits`        | `join_time`   | DB プレビューのデフォルトソート    |
-| `idx_visits_session_id`      | `visits`        | `session_id`  | `visit_summary` ビューの JOIN      |
-| `idx_with_users_visit_id`    | `with_users`    | `visit_id`    | `with_users_detail` ビューの JOIN  |
-| `idx_with_users_vrchat_id`   | `with_users`    | `vrchat_id`   | プレイヤー単位検索                 |
-| `idx_notifications_type`     | `notifications` | `notif_type`  | 通知種別フィルタ                   |
-| `idx_notifications_received` | `notifications` | `received_at` | 時系列ソート                       |
-| `idx_screenshots_visit_id`   | `screenshots`   | `visit_id`    | `screenshots_detail` ビューの JOIN |
-| `idx_screenshots_timestamp`  | `screenshots`   | `timestamp`   | 時系列ソート                       |
-| `idx_screenshots_session_id` | `screenshots`   | `session_id`  | 再取り込み時のセッション単位削除   |
-| `idx_osc_session_id`         | `osc`           | `session_id`  | セッション JOIN                    |
-| `idx_osc_timestamp`          | `osc`           | `timestamp`   | 時系列ソート                       |
+| Index                        | Table           | Columns       | Purpose                                                  |
+| ---------------------------- | --------------- | ------------- | -------------------------------------------------------- |
+| `idx_visits_join_time`       | `visits`        | `join_time`   | DB プレビューのデフォルトソート                          |
+| `idx_visits_session_id`      | `visits`        | `session_id`  | 再取り込み時のセッション単位削除・ビューア用マーカー照会 |
+| `idx_with_users_visit_id`    | `with_users`    | `visit_id`    | `with_users_detail` ビューの JOIN                        |
+| `idx_with_users_vrchat_id`   | `with_users`    | `vrchat_id`   | プレイヤー単位検索                                       |
+| `idx_notifications_type`     | `notifications` | `notif_type`  | 通知種別フィルタ                                         |
+| `idx_notifications_received` | `notifications` | `received_at` | 時系列ソート                                             |
+| `idx_screenshots_visit_id`   | `screenshots`   | `visit_id`    | `screenshots_detail` ビューの JOIN                       |
+| `idx_screenshots_timestamp`  | `screenshots`   | `timestamp`   | 時系列ソート                                             |
+| `idx_screenshots_session_id` | `screenshots`   | `session_id`  | 再取り込み時のセッション単位削除                         |
+| `idx_osc_session_id`         | `osc`           | `session_id`  | セッション JOIN                                          |
+| `idx_osc_timestamp`          | `osc`           | `timestamp`   | 時系列ソート                                             |
 
 ### Read Performance
 

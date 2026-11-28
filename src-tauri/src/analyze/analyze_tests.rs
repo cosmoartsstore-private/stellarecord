@@ -1109,4 +1109,105 @@ mod tests {
         assert_eq!(conn.query_row("SELECT COUNT(*) FROM visits",[],|row|row.get::<_,i64>(0)).unwrap(),2);
         assert_eq!(conn.query_row("SELECT COUNT(*) FROM apps",[],|row|row.get::<_,i64>(0)).unwrap(),1);
     }
+
+    #[test]
+    fn import_empty_recipient_friend_request_spaced_closing_and_non_notification_angle_bracket() {
+        let conn = setup_test_db();
+        let cancel = AtomicBool::new(false);
+        let log = r#"2026.05.01 20:00:00 Debug      -  User Authenticated: SelfUser (usr_aaaa-bbbb-cccc-dddd-eeeeeeeeeeee)
+2026.05.01 20:01:00 Debug      -  Received Notification: <non-notification debug marker without message
+2026.05.01 20:02:00 Debug      -  [Behaviour] Entering Room: AfterMarkerWorld
+2026.05.01 20:02:01 Debug      -  [Behaviour] Joining wrld_aaa:101~private(usr_aaaa-bbbb-cccc-dddd-eeeeeeeeeeee)~region(jp)
+2026.05.01 20:03:00 Debug      -  Received Notification: <Notification from username:Requester, sender user id:usr_1111-2222 to  of type: friendRequest, id: frq_1111-2222-3333-4444-555555555555, created at: 05/01/2026 11:03:00 UTC, details: {{}}, type:friendRequest, m seen:False, message: "申請メッセージ">
+2026.05.01 20:04:00 Debug      -  Received Notification: <Notification from username:GroupOwner, sender user id:usr_3333-4444 to usr_aaaa-bbbb-cccc-dddd-eeeeeeeeeeee of type: group, id: not_6666-7777-8888-9999-aaaaaaaaaaaa, created at: 05/01/2026 11:04:00 UTC, details: {{}}, message: "一行目
+二行目" >
+2026.05.01 20:05:00 Debug      -  [Behaviour] OnLeftRoom
+"#;
+        parse_and_import_reader(&conn, make_reader(log), "real_notif_shapes.txt", &cancel, &mut |_, _| {}).unwrap();
+
+        // 非通知の `<` 行で後続イベントが飲み込まれず、ワールド訪問と2件の通知が保存される。
+        let world: String = conn.query_row("SELECT world_name FROM visits", [], |row| row.get(0)).unwrap();
+        assert_eq!(world, "AfterMarkerWorld");
+
+        let mut stmt = conn.prepare("SELECT notif_id, notif_type, sender_name, message FROM notifications ORDER BY id").unwrap();
+        let rows: Vec<(String, String, String, String)> = stmt
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(
+            rows,
+            vec![
+                ("frq_1111-2222-3333-4444-555555555555".into(), "friendRequest".into(), "Requester".into(), "申請メッセージ".into()),
+                ("not_6666-7777-8888-9999-aaaaaaaaaaaa".into(), "group".into(), "GroupOwner".into(), "一行目\n二行目".into()),
+            ]
+        );
+    }
+
+    #[test]
+    fn import_same_visit_rejoin_empty_parens_leave_and_multiple_subscriptions() {
+        let conn = setup_test_db();
+        let cancel = AtomicBool::new(false);
+        let log = r"2026.05.01 20:00:00 Debug      -  User Authenticated: SelfUser (usr_aaaa-bbbb)
+2026.05.01 20:00:05 Debug      -  Get VRChat Subscription Details! Subscription Id:sub_first active:True desc:First Plan
+2026.05.01 20:00:10 Debug      -  Get VRChat Subscription Details! Subscription Id:None active:False desc:Changed Later
+2026.05.01 20:01:00 Debug      -  [Behaviour] Entering Room: SharedWorld
+2026.05.01 20:01:01 Debug      -  [Behaviour] Joining wrld_aaa:101~friends(usr_aaaa-bbbb)~region(jp)
+2026.05.01 20:01:05 Debug      -  [Behaviour] OnPlayerJoined ReturningFriend (usr_2222-3333)
+2026.05.01 20:02:00 Debug      -  [Behaviour] OnPlayerLeft ReturningFriend ()
+2026.05.01 20:03:00 Debug      -  [Behaviour] OnPlayerLeft ReturningFriend (usr_2222-3333)
+2026.05.01 20:05:00 Debug      -  [Behaviour] OnPlayerJoined ReturningFriend (usr_2222-3333)
+2026.05.01 20:07:00 Debug      -  [Behaviour] OnPlayerLeft ReturningFriend (usr_2222-3333)
+2026.05.01 20:08:00 Debug      -  [Behaviour] OnLeftRoom
+";
+        parse_and_import_reader(&conn, make_reader(log), "real_rejoin_and_sub.txt", &cancel, &mut |_, _| {}).unwrap();
+
+        // 空括弧の OnPlayerLeft () は無視され、同一訪問内の再入室は UNIQUE(visit_id, vrchat_id) に従い初回入退出を保持する。
+        let participant: (i64, String, String) = conn
+            .query_row(
+                "SELECT COUNT(*), MIN(join_time), MIN(leave_time) FROM with_users WHERE vrchat_id = 'usr_2222-3333'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(participant, (1, "2026-05-01 20:01:05".into(), "2026-05-01 20:03:00".into()));
+
+        // セッション内で複数回のサブスクリプション出力があっても最初のスナップショットを保持する。
+        let sub: (i64, bool, Option<String>, Option<String>) = conn
+            .query_row(
+                "SELECT COUNT(*), is_active, subscription_id, description FROM subscription",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(sub, (1, true, Some("sub_first".into()), Some("First Plan".into())));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn import_plain_log_succeeds_while_writer_holds_file_open() {
+        use std::io::Write;
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows::Win32::Storage::FileSystem::{FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE};
+
+        let dir = tempfile::tempdir().unwrap();
+        let db_path = dir.path().join("live_read.db");
+        let log_path = dir.path().join("output_log_2026-05-01_20-00-00.txt");
+        let mut writer = fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .share_mode(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0 | FILE_SHARE_DELETE.0)
+            .open(&log_path)
+            .unwrap();
+        writeln!(writer, "2026.05.01 20:00:00 Debug - User Authenticated: LiveUser (usr_aaaa-bbbb)").unwrap();
+        writer.flush().unwrap();
+
+        run_enhanced_import_batch(&db_path, std::slice::from_ref(&log_path), &AtomicBool::new(false), |_, _| {}).unwrap();
+        drop(writer);
+
+        let conn = Connection::open(&db_path).unwrap();
+        let account_name: Option<String> = conn.query_row("SELECT account_name FROM sessions", [], |row| row.get(0)).unwrap();
+        assert_eq!(account_name.as_deref(), Some("LiveUser"));
+    }
 }

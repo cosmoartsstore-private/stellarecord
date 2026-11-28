@@ -45,6 +45,7 @@ function App() {
   const [launcherViewMode, setLauncherViewMode] = useState<LauncherViewMode>('list');
 
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+  const [isRegistering, setIsRegistering] = useState(false);
   const [appToUnregister, setAppToUnregister] = useState<AppCard | null>(null);
   const [isUnregistering, setIsUnregistering] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
@@ -93,6 +94,8 @@ function App() {
 
   /** サードパーティアプリを登録する */
   const handleRegisterApp = async (path: string, name: string, description: string) => {
+    if (isRegistering) return;
+    setIsRegistering(true);
     try {
       await registerApp(path, name, description);
       addToast(getMsg('App.applicationRegistered', { name: name }));
@@ -100,6 +103,8 @@ function App() {
       await refreshRegistry();
     } catch (error) {
       addErrorToast(addToast, getMsg('Operations.registerApplication'), getMsg('App.applicationRegistrationFailed', { name: name }), error);
+    } finally {
+      setIsRegistering(false);
     }
   };
 
@@ -336,6 +341,7 @@ function App() {
 
       {isRegisterModalOpen && (
         <RegisterAppModal
+          isSubmitting={isRegistering}
           onClose={() => { setIsRegisterModalOpen(false); }}
           onConfirm={(path, name, description) => { void handleRegisterApp(path, name, description); }}
         />
@@ -372,6 +378,8 @@ function App() {
           logArchivePath={startupImportSettings.log_archive_path}
           databasePath={startupImportSettings.database_path}
           isSaving={isStartupImportPreferenceSaving || isChangingSourceLogDirectory}
+          canDismiss={startupImportSettings.preference_set}
+          onDismiss={() => { setIsStartupImportConsentOpen(false); }}
           onChangeSourceLogDirectory={() => { void handleChangeSourceLogDirectory(); }}
           onAllow={() => { void handleStartupImportConsent(true); }}
           onDecline={() => { void handleStartupImportConsent(false); }}

@@ -47,36 +47,11 @@
   --modal-overlay-bg:rgb(15 23 42/38%);--modal-bg:#fff;--modal-shadow:0 24px 60px rgb(15 23 42/16%);--modal-border:#e5e7eb;
   --archive-file-bg:#fff;--archive-file-selected-bg:rgb(79 110 245/6%);--file-checkbox-border:rgb(79 110 245/30%);--file-list-bg:#f7f9fd;--file-scrollbar-thumb:rgb(79 110 245/50%);--file-item-border:#e5e7eb;
   --terminal-bg:#0f172a;--terminal-border:rgb(148 163 184/18%);--terminal-body:#f8fafc;
-  --terminal-world:#60a5fa;--terminal-notification:#facc15;--terminal-player-join:#4ade80;--terminal-player-left:#f87171;--terminal-warning:#fb923c;--terminal-error:#ef4444;--terminal-debug:#94a3b8;
+  --terminal-world:#60a5fa;--terminal-notification:#facc15;--terminal-player-join:#4ade80;--terminal-player-left:#b3d994;--terminal-warning:#fb923c;--terminal-error:#ef4444;--terminal-debug:#94a3b8;
   --terminal-highlight-bg:rgb(79 110 245/20%);--terminal-highlight-text:#fff;--terminal-highlight-border:rgb(123 147 248/20%);--terminal-scrollbar-thumb:rgb(148 163 184/55%);
 }
-/* ── テーマ: ダーク ── */
+/* ── テーマ: ダーク（黒基調） ── */
 .dark-theme{
-  color-scheme:dark;
-  --bg-gradient:linear-gradient(180deg,#0f172a 0%,#111827 100%);
-  --bg-card:#131b2e;--bg-card-soft:#0c1424;
-  --accent:#7b93f8;--accent-light:#a0b4fc;
-  --accent-gradient:linear-gradient(135deg,#4f6ef5 0%,#8098ff 100%);
-  --accent-soft:rgb(123 147 248/14%);
-  --text-main:#c8d0e7;--text-dim:#7a8499;--text-faint:#4e5670;
-  --danger:#ef4444;
-  --border:#1e293b;--border-strong:rgb(123 147 248/40%);
-  --shadow-sm:0 1px 3px rgb(0 0 0/30%);--shadow-md:0 10px 30px rgb(0 0 0/40%);
-  --storage-track-bg:#1e293b;--warning-gradient:linear-gradient(135deg,#f59e0b 0%,#fb7185 100%);
-  --feature-icon-border:rgb(123 147 248/16%);
-  --launcher-card-bg:#131b2e;
-  --db-sidebar-bg:#131b2e;--db-content-bg:#131b2e;--db-content-header-bg:#0c1424;
-  --db-table-head-bg:#0f172a;--db-table-head-border:#1e293b;--db-table-cell-border:#172033;--db-table-row-border:#172033;--db-table-row-hover-bg:rgb(123 147 248/8%);
-  --db-scrollbar-thumb:rgb(148 163 184/40%);--db-scrollbar-track:rgb(30 41 59/60%);
-  --toast-bg:#111929;--toast-shadow:0 8px 28px rgb(0 0 0/40%);
-  --modal-overlay-bg:rgb(0 0 0/55%);--modal-bg:#0f172a;--modal-shadow:0 24px 60px rgb(0 0 0/50%);--modal-border:#1e293b;
-  --archive-file-bg:#121a2c;--archive-file-selected-bg:rgb(123 147 248/12%);--file-checkbox-border:rgb(123 147 248/40%);--file-list-bg:#0c1424;--file-scrollbar-thumb:rgb(123 147 248/45%);--file-item-border:#1e293b;
-  --terminal-bg:#070d1a;--terminal-border:#1e293b;--terminal-body:#c8d0e7;
-  --terminal-world:#60a5fa;--terminal-notification:#facc15;--terminal-player-join:#4ade80;--terminal-player-left:#f87171;--terminal-warning:#fb923c;--terminal-error:#ef4444;--terminal-debug:#4e5670;
-  --terminal-highlight-bg:rgb(123 147 248/22%);--terminal-highlight-text:#fff;--terminal-highlight-border:rgb(160 180 252/20%);--terminal-scrollbar-thumb:rgb(123 147 248/45%);
-}
-/* ── テーマ: ミッドナイト ── */
-.midnight-theme{
   color-scheme:dark;
   --bg-gradient:linear-gradient(180deg,#09090b 0%,#0a0a0c 100%);
   --bg-card:#141416;--bg-card-soft:#0e0e10;
@@ -97,7 +72,7 @@
   --modal-overlay-bg:rgb(0 0 0/65%);--modal-bg:#121214;--modal-shadow:0 24px 60px rgb(0 0 0/65%);--modal-border:#27272a;
   --archive-file-bg:#131315;--archive-file-selected-bg:rgb(123 147 248/12%);--file-checkbox-border:rgb(123 147 248/40%);--file-list-bg:#0e0e10;--file-scrollbar-thumb:rgb(123 147 248/45%);--file-item-border:#27272a;
   --terminal-bg:#050505;--terminal-border:#27272a;--terminal-body:#d4d4d8;
-  --terminal-world:#60a5fa;--terminal-notification:#facc15;--terminal-player-join:#4ade80;--terminal-player-left:#f87171;--terminal-warning:#fb923c;--terminal-error:#ef4444;--terminal-debug:#3f3f46;
+  --terminal-world:#60a5fa;--terminal-notification:#facc15;--terminal-player-join:#4ade80;--terminal-player-left:#b3d994;--terminal-warning:#fb923c;--terminal-error:#ef4444;--terminal-debug:#71717a;
   --terminal-highlight-bg:rgb(123 147 248/20%);--terminal-highlight-text:#fff;--terminal-highlight-border:rgb(160 180 252/18%);--terminal-scrollbar-thumb:rgb(123 147 248/45%);
 }
 
@@ -126,7 +101,10 @@ button{font-family:var(--font-sans);cursor:pointer;transition:transform .25s cub
 .nav-set svg{width:20px;height:20px;fill:currentColor}
 
 /* ── CONTENT ── */
-.content{flex:1;padding:var(--content-pad);padding-top:calc(var(--nav-height) + .5rem);overflow-y:auto;display:flex;justify-content:center;min-height:0}
+.content{flex:1;padding:var(--content-pad);padding-top:calc(var(--nav-height) + .5rem);overflow-y:auto;display:flex;flex-direction:column;align-items:center;min-height:0}
+.sample-notice{width:100%;max-width:var(--content-max);margin:0 auto var(--gap-base);padding:.85rem 1.15rem;border-radius:16px;border:1px solid var(--border);background:var(--bg-card-soft);color:var(--text-dim);font-size:.78rem;line-height:1.65;display:flex;flex-direction:column;gap:.35rem}
+.sample-notice a{color:var(--accent);font-weight:700;text-decoration:none}
+.sample-notice a:hover{text-decoration:underline}
 .view{width:100%;max-width:var(--content-max);margin:0 auto;animation:view-fade-in .5s cubic-bezier(.22,1,.36,1)}
 @keyframes view-fade-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 .sec{display:none}.sec.on{display:block}
@@ -352,10 +330,10 @@ button{font-family:var(--font-sans);cursor:pointer;transition:transform .25s cub
 .lg{padding:.3rem .7rem;border:1px solid var(--terminal-border);border-radius:999px;font-size:.75rem;font-weight:800;letter-spacing:.03em;background:transparent;transition:opacity .15s,box-shadow .15s,border-color .15s}
 .lg:hover{opacity:.75}
 .lg.on{border-color:currentColor;box-shadow:0 0 0 1px currentColor;opacity:1}
-.lg-w{color:var(--terminal-world)}.lg-n{color:var(--terminal-notification)}.lg-p{color:var(--terminal-player-join)}.lg-wa{color:var(--terminal-warning)}.lg-e{color:var(--terminal-error)}.lg-d{color:var(--terminal-debug)}
+.lg-w{color:var(--terminal-world)}.lg-n{color:var(--terminal-notification)}.lg-p{color:var(--terminal-player-join)}.lg-v{color:#38bdf8}.lg-ph{color:#c084fc}.lg-wa{color:var(--terminal-warning)}.lg-e{color:var(--terminal-error)}.lg-d{color:var(--terminal-debug)}.lg-clr{color:var(--text-dim);margin-left:auto}.lg-clr:disabled{opacity:.4;cursor:not-allowed}
 .term{position:relative;flex:1;overflow:auto;padding:.9rem 1rem;border:1px solid var(--terminal-border);border-radius:16px;background:var(--terminal-bg);min-height:0}
 .tl{padding:.1rem 0;font-family:var(--font-log);font-size:.78rem;line-height:1.6;white-space:pre;color:var(--terminal-body);user-select:text}
-.tl-w{color:var(--terminal-world)}.tl-n{color:var(--terminal-notification)}.tl-pj{color:var(--terminal-player-join)}.tl-pl{color:var(--terminal-player-left)}.tl-wa{color:var(--terminal-warning)}.tl-e{color:var(--terminal-error)}.tl-db{color:var(--terminal-debug)}
+.tl-w{color:var(--terminal-world)}.tl-n{color:var(--terminal-notification)}.tl-pj{color:var(--terminal-player-join)}.tl-pl{color:var(--terminal-player-left)}.tl-v{color:#38bdf8}.tl-ph{color:#c084fc}.tl-wa{color:var(--terminal-warning)}.tl-e{color:var(--terminal-error)}.tl-db{color:var(--terminal-debug)}
 .tl mark.hl{display:inline;padding:.08rem .28rem;border-radius:.35rem;background:var(--terminal-highlight-bg);color:var(--terminal-highlight-text);box-shadow:inset 0 0 0 1px var(--terminal-highlight-border)}
 
 /* ── CREDIT ── */
@@ -364,6 +342,8 @@ button{font-family:var(--font-sans);cursor:pointer;transition:transform .25s cub
 .cred svg{width:18px;height:18px;fill:currentColor}
 .cr-bx{max-width:380px;padding:0;overflow:hidden}
 .cr-banner{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:2rem 1.5rem 1.5rem;background:var(--accent-gradient);overflow:hidden}
+.cr-close{position:absolute;top:.75rem;right:.75rem;width:28px;height:28px;border-radius:8px;border:1px solid rgb(255 255 255/25%);background:rgb(0 0 0/16%);color:#fff;font-size:1rem;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.cr-close:hover{background:rgb(0 0 0/30%)}
 .cr-glow{position:absolute;top:-40%;left:-20%;width:140%;height:140%;background:radial-gradient(ellipse at 30% 20%,rgb(255 255 255/15%) 0%,transparent 60%);pointer-events:none}
 .cr-logo{position:relative;font-size:1.3rem;font-weight:800;letter-spacing:-.02em;color:#fff;display:inline-flex;align-items:center;gap:2px}
 .cr-logo .s{font-size:.8rem;opacity:.85}
@@ -454,12 +434,14 @@ body.no-guide #tip{display:none}
     <button class="pb" data-sec="analyze" onclick="go('analyze',this)"></button>
     <button class="pb" data-sec="database" onclick="go('database',this)"></button>
   </div>
-  <button class="nav-set" id="themeBtn" onclick="cycleTheme()" data-t="テーマ切り替え|押すたびに ライト → ダーク → ミッドナイト の順でテーマが切り替わります。"></button>
+  <button class="nav-set" id="themeBtn" onclick="cycleTheme()" data-t="テーマ切り替え|押すたびに ライト と ダーク（黒基調） が切り替わります。"></button>
 </nav>
 
 <main class="content">
-<p>主要画面の操作体験サンプルです。匿名の固定データを使い、実ファイル・DB・registryには接続しません。操作条件と結果は <a href="spec.md">Specification</a>、内部構造は <a href="architecture.md">Architecture</a>、保存・削除・DB列は <a href="database.md">Database Schema</a> を参照してください。表示用フォントはGoogle Fontsから読み込みます。</p>
-<p>現行製品の設定はnavの設定アイコンから開き、隣のテーマボタンでライト・ダークを切り替えられます。このサンプルにあるテーマ循環と解析画面内の警告ライン・自動起動は簡略化した旧導線で、入力検証・永続化を再現しません。初回の取込許可、読込元変更、保存先表示、外部ファイル選択、ログ内検索、動画・撮影の分類、実DBのページ送り、通常失敗・取消し後のtransaction結果も再現対象外です。再読込は登録例を初期値へ戻し、削除は通知だけを表示します。進捗と完了はtimerによる例示で、実製品の停止完了や保存成功を示しません。Source review date: 2026-10-23（参照内容の静的照合日）。</p>
+<div class="sample-notice">
+<p>主要画面の操作体験サンプルです。匿名の固定データを使い、実ファイル・DB・registryには接続しません。操作条件と結果は <a href="spec.md">Specification</a>、内部構造は <a href="architecture.md">Architecture</a>、保存・削除・DB列は <a href="database.md">Database Schema</a>、導入・更新・アンインストール仕様は <a href="tech-stack.md">Tech Stack</a> を参照してください。表示用フォントはGoogle Fontsから読み込みます。</p>
+<p>現行製品の設定（自動起動・ログ取り込み許可の取り消し/再許可・読込元変更・警告ライン・保存先表示）はナビゲーションの設定アイコンからモーダルで開きます。このサンプルでは解析画面内に警告ライン・自動起動の簡易入力を残しており、初回の取込許可確認・登録解除の確認モーダル・外部ファイル選択・ログ内検索・実DBのページ送り・永続化・アンインストール挙動は再現対象外です。再読み込みは登録例を初期値へ戻し、削除は通知だけを表示します。進捗と完了はtimerによる例示で、実製品の停止完了や保存成功を示しません。Source review date: 2026-11-27（参照内容の静的照合日）。</p>
+</div>
 
   <!-- ════ LAUNCHER ════ -->
   <section class="sec on view" id="sec-registry">
@@ -472,7 +454,7 @@ body.no-guide #tip{display:none}
             <button id="vwCard" onclick="setView('card')" aria-label="カード表示"></button>
           </div>
           <button class="bt pr" onclick="openRegister()" data-t="アプリを登録|実行ファイル(EXE)を選ぶだけで、名前とアイコンが自動取得されます。ここから登録します。"></button>
-          <button class="bt" id="reloadBtn" onclick="reloadRegistry()" data-t="再読込|登録一覧を最新の状態に更新します。"></button>
+          <button class="bt" id="reloadBtn" onclick="reloadRegistry()" data-t="再読み込み|登録一覧を最新の状態に更新します。"></button>
         </div>
       </div>
     </div>
@@ -483,42 +465,42 @@ body.no-guide #tip{display:none}
 
   <!-- ════ ANALYZE ════ -->
   <section class="sec view" id="sec-analyze">
-    <div class="hero-t">解析管理</div>
+    <div class="hero-t">ログ解析</div>
     <div class="cd" style="margin-bottom:var(--gap-base)">
       <div class="home-head">
-        <div><h3 class="smt">ストレージ管理</h3></div>
+        <div><h3 class="smt">ストレージ</h3></div>
         <div class="an-actrow">
-          <label class="set-row" data-t="警告ライン|アーカイブ容量がこの値に近づくと警告表示されます。MB単位で入力します。">
+          <label class="set-row" data-t="警告ライン|アーカイブ容量がこの値に近づくと警告表示されます。1～10,485,760 MB の整数で入力します（実製品では設定モーダル内に配置）。">
             <span class="set-lbl">警告ライン</span>
-            <input class="set-inp" id="limitInp" type="number" min="1" max="10485760" value="2048">
+            <input class="set-inp" id="limitInp" type="number" min="1" max="10485760" value="300">
             <span class="set-unit">MB</span>
           </label>
           <button class="bt" onclick="saveLimit()" data-t="保存|入力した警告ラインの値を保存します。">保存</button>
-          <button class="auto-btn" id="autoBtn" onclick="toggleAuto()" data-t="自動起動|オンにすると、PC起動時にこのアプリが自動的に立ち上がります。"></button>
+          <button class="auto-btn" id="autoBtn" onclick="toggleAuto()" data-t="自動起動|オンにすると、PC起動時にこのアプリが自動的に立ち上がります（実製品では設定モーダル内に配置）。"></button>
         </div>
       </div>
-      <div class="stor-card" data-t="ストレージ管理|圧縮アーカイブの使用容量を確認できるエリアです。使用率が90%を超えるとメーターが警告色に変わります。">
+      <div class="stor-card" data-t="ストレージ|圧縮アーカイブの使用容量を確認できるエリアです。使用率が90%を超えるとメーターが警告色に変わります。">
         <div class="stor-hd">
           <div class="stor-title">アーカイブ容量
             <button class="stor-refresh" onclick="refreshStorage()" data-t="更新|容量情報を今すぐ再取得します（通常は自動更新）。"><svg viewBox="0 0 24 24"><path d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/></svg></button>
           </div>
-          <div class="stor-stats" id="storStats">256 MB / 2048 MB (12.5%)</div>
+          <div class="stor-stats" id="storStats">256 MB / 300 MB (85.3%)</div>
         </div>
-        <div class="stor-track"><div class="stor-fill" id="storFill" style="width:12.5%"></div></div>
+        <div class="stor-track"><div class="stor-fill" id="storFill" style="width:85.3%"></div></div>
       </div>
     </div>
     <div class="cd">
       <div class="an-block-hd">
-        <div><h3 class="smt">ログデータ取込・ビューア</h3></div>
-        <button class="bt dg" onclick="openCleanup()" data-t="元ログの削除|圧縮ログと一致したPolaris側の元ログを削除してディスク容量を節約します。削除後もログビューアからは閲覧できます。">元ログの削除</button>
+        <div><h3 class="smt">ログの取り込みと閲覧</h3></div>
+        <button class="bt dg" onclick="openCleanup()" data-t="元ログの削除|圧縮ログと一致した読込元フォルダの元ログを削除してディスク容量を節約します。削除後もログビューアから閲覧できます。">元ログの削除</button>
       </div>
       <div class="sync-g">
-        <div class="sync-cd" data-t="復元|圧縮アーカイブを選んでデータベースへ取り込みます。複数ファイルの一括選択にも対応します。">
-          <h4>復元</h4><p>圧縮済みログからデータを再復元します</p>
-          <button class="bt pr" style="width:100%" onclick="openArchive()">ログを選択</button>
+        <div class="sync-cd" data-t="アーカイブの取り込み|圧縮アーカイブを選んでデータベースへ取り込みます。複数ファイルの一括選択にも対応します。">
+          <h4>アーカイブの取り込み</h4><p>保存済みのアーカイブから解析データを取り込みます。</p>
+          <button class="bt pr" id="importOpenBtn" style="width:100%" onclick="openArchive()">ログを選択</button>
         </div>
-        <div class="sync-cd" data-t="ログビューア|圧縮されたログの中身をそのまま閲覧できます。色分け・フィルター・ズーム対応。">
-          <h4>ログビューア</h4><p>圧縮済みログを閲覧します</p>
+        <div class="sync-cd" data-t="ログビューア|圧縮されたログの中身をそのまま閲覧できます。色分け・複数分類フィルター・ファイル内検索・ズーム対応。">
+          <h4>ログビューア</h4><p>保存済みのログを閲覧します。</p>
           <button class="bt" style="width:100%" onclick="openLogViewer()">ログを開く</button>
         </div>
       </div>
@@ -563,12 +545,13 @@ body.no-guide #tip{display:none}
 <div class="modal-ov" id="m-register">
   <div class="modal-bx">
     <h3>アプリを登録</h3>
+    <p style="font-size:.82rem;color:var(--text-dim);margin-bottom:.75rem">登録したアプリをランチャーから起動できます。</p>
     <div class="rf">
       <label class="ff"><span>実行ファイル</span>
-        <div class="fpr"><input class="fi" id="regPath" type="text" readonly placeholder="ファイルを選択してください"><button class="bt" onclick="pickFile()">参照</button></div>
+        <div class="fpr"><input class="fi" id="regPath" type="text" readonly placeholder="アプリの実行ファイルを選択"><button class="bt" onclick="pickFile()">選択</button></div>
       </label>
-      <label class="ff"><span>アプリ名</span><input class="fi" id="regName" type="text" placeholder="表示名を入力" oninput="regValidate()"></label>
-      <label class="ff"><span>説明（任意）</span><input class="fi" id="regDesc" type="text" placeholder="アプリの説明"></label>
+      <label class="ff"><span>アプリ名</span><input class="fi" id="regName" type="text" placeholder="ランチャーに表示する名前" oninput="regValidate()"></label>
+      <label class="ff"><span>説明（任意）</span><input class="fi" id="regDesc" type="text" placeholder="用途や補足を入力"></label>
     </div>
     <div class="modal-acts">
       <button class="bt" onclick="closeModal('m-register')">キャンセル</button>
@@ -581,7 +564,7 @@ body.no-guide #tip{display:none}
 <div class="modal-ov full" id="m-archive">
   <div class="modal-bx as-bx">
     <div class="as-hd">
-      <div><h3>復元</h3><p>取り込むログを選択してください</p></div>
+      <div><h3>アーカイブの取り込み</h3><p>取り込むログを選択してください</p></div>
       <div class="as-meta"><span class="as-count" id="asCount">0 / 0 件選択中</span><button class="bt" style="font-size:.8rem;padding:.4rem 1rem" onclick="archiveSelectAll()" id="asAll">すべて選択</button></div>
     </div>
     <div class="fl-list" id="asList"></div>
@@ -599,11 +582,11 @@ body.no-guide #tip{display:none}
     <div class="cl-hd">
       <div class="cl-warn"><svg viewBox="0 0 24 24"><path d="M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z"/></svg></div>
       <div>
-        <h3 class="cl-title">元ログ削除</h3>
-        <p class="cl-sub">Polaris側に存在する元ログを削除します<br><span class="cl-danger">※削除した場合、元には戻せません</span></p>
+        <h3 class="cl-title">元ログの削除</h3>
+        <p class="cl-sub">選択した元ログを、以下のフォルダから削除します。<br><code style="font-family:var(--font-mono);font-size:.76rem">C:\Sample\SourceLogs</code><br><span class="cl-danger">削除した元ログは元に戻せません。</span></p>
       </div>
     </div>
-    <div class="cl-notice">対象データはSTELLA RECORD側の圧縮ログと一致しているため、削除後もログビューアから閲覧できます</div>
+    <div class="cl-notice">圧縮保存済みのログは残るため、削除後もログビューアで閲覧できます。</div>
     <div class="cl-lhd"><button class="cl-toggle" id="clToggle" onclick="cleanupToggleAll()">すべて解除</button><span class="cl-lmeta" id="clMeta"></span></div>
     <div class="cl-list" id="clList"></div>
     <div class="modal-acts">
@@ -618,7 +601,7 @@ body.no-guide #tip{display:none}
   <div class="modal-bx lv-bx">
     <aside class="lv-sb">
       <div class="lv-sb-hd"><span class="lv-sb-title">ログファイル</span><span class="lv-sb-count" id="lvCount">3 件</span></div>
-      <div class="lv-fsw"><button class="lv-fb" data-t="ファイルを選択|output_log_*.txt または対応する .tar.zst アーカイブを開けます。">ファイルを選択</button></div>
+      <div class="lv-fsw"><button class="lv-fb" data-t="ログを選択|output_log_*.txt または対応する .tar.zst アーカイブを開けます（サンプルでは操作対象外）。">ログを選択</button></div>
       <div class="lv-list" id="lvList"></div>
     </aside>
     <div class="lv-mn">
@@ -626,13 +609,16 @@ body.no-guide #tip{display:none}
         <div style="min-width:0"><h3 class="lv-title">ログビューア</h3><p class="lv-sub" id="lvSub"></p></div>
         <div class="lv-meta"><span class="lv-lc" id="lvLineCount"></span><span class="lv-zoom" id="lvZoom" style="display:none"></span></div>
       </div>
-      <div class="lgd" id="lvLegend" data-t="フィルター|カテゴリーでログを絞り込みます。クリックでオン・オフを切り替えます。">
+      <div class="lgd" id="lvLegend" data-t="フィルター|複数選択したカテゴリーのいずれかに一致する行を表示します。">
         <button class="lg lg-w" data-k="world" onclick="toggleFilter('world',this)">ワールド</button>
         <button class="lg lg-n" data-k="notification" onclick="toggleFilter('notification',this)">通知</button>
         <button class="lg lg-p" data-k="player" onclick="toggleFilter('player',this)">入退室</button>
+        <button class="lg lg-v" data-k="video" onclick="toggleFilter('video',this)">動画</button>
+        <button class="lg lg-ph" data-k="photo" onclick="toggleFilter('photo',this)">写真撮影</button>
         <button class="lg lg-wa" data-k="warning" onclick="toggleFilter('warning',this)">警告</button>
         <button class="lg lg-e" data-k="error" onclick="toggleFilter('error',this)">エラー</button>
         <button class="lg lg-d" data-k="debug" onclick="toggleFilter('debug',this)">デバッグ</button>
+        <button class="lg lg-clr" id="lvFilterClear" disabled onclick="clearFilters()">クリア</button>
       </div>
       <div class="term" id="term" data-t="ログ表示|色分け表示されます。重要キーワードは自動でハイライト。Ctrl+ホイールで拡大・縮小できます。実アプリでは表示範囲に応じてログ行を仮想化します。"></div>
       <div class="modal-acts"><button class="bt" onclick="closeModal('m-logviewer')">閉じる</button></div>
@@ -647,6 +633,7 @@ body.no-guide #tip{display:none}
   <div class="modal-bx cr-bx">
     <div class="cr-banner">
       <div class="cr-glow"></div>
+      <button class="cr-close" type="button" aria-label="クレジットを閉じる" onclick="closeModal('m-credit')">&times;</button>
       <span class="cr-logo">STELLA<span class="s">&#10022;</span>RECORD</span>
       <span class="cr-ver">v1.0.0</span>
     </div>
@@ -688,6 +675,7 @@ var ICON = {
   trash:'M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z',
   power:'M13,3H11V13H13V3M17.83,5.17L16.41,6.59C18.05,7.91 19,9.85 19,12A7,7 0 0,1 12,19A7,7 0 0,1 5,12C5,9.85 5.95,7.91 7.59,6.59L6.17,5.17C4.23,6.82 3,9.26 3,12A9,9 0 0,0 12,21A9,9 0 0,0 21,12C21,9.26 19.77,6.82 17.83,5.17Z',
   folder:'M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z',
+  info:'M13,9H11V7H13M13,17H11V11H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z',
   fallback:'M16,9H19L14,16L9,9H12V5H16M11,2H13V4H11V2M15,19V17H17V19H15M11,19V17H13V19H11M7,19V17H9V19H7Z'
 };
 function svg(name,cls){return '<svg class="'+(cls||'icon-svg')+'" viewBox="0 0 24 24"><path d="'+ICON[name]+'"/></svg>';}
@@ -699,10 +687,10 @@ var NAV={registry:{icon:'rocket',label:'ランチャー'},analyze:{icon:'chartBa
 document.querySelectorAll('.pb').forEach(function(b){var s=b.getAttribute('data-sec');b.innerHTML=svg(NAV[s].icon)+NAV[s].label;});
 $('vwList').innerHTML=svg('list');$('vwCard').innerHTML=svg('grid');
 document.querySelector('[onclick="openRegister()"]').innerHTML=svg('plus')+'登録';
-$('reloadBtn').innerHTML='<span class="reload-ic" id="reloadIc">'+svg('refresh')+'</span>再読込';
+$('reloadBtn').innerHTML='<span class="reload-ic" id="reloadIc">'+svg('refresh')+'</span>再読み込み';
 
 /* ───────── テーマ ───────── */
-var THEMES=['light','dark','midnight'],themeIcon={light:'sun',dark:'moon',midnight:'eclipse'},themeIdx=0;
+var THEMES=['light','dark'],themeIcon={light:'sun',dark:'moon'},themeIdx=0;
 function applyTheme(){
   var app=$('app');app.className='app stella-record-root '+THEMES[themeIdx]+'-theme';
   $('themeBtn').innerHTML=svg(themeIcon[THEMES[themeIdx]]);
@@ -740,19 +728,19 @@ var DEFAULT_APPS=[
 var apps=DEFAULT_APPS.slice(),view='list';
 function appActions(i){
   return '<button class="bt pr" onclick="launchApp('+i+')">起動</button>'+
-         '<button class="bt" onclick="openFolder('+i+')">フォルダを開く</button>'+
+         '<button class="bt" onclick="openFolder('+i+')">ファイルの場所を開く</button>'+
          '<button class="del" onclick="unregister('+i+')" aria-label="登録解除">'+svg('trash')+'</button>';
 }
 function renderLauncher(){
   var b=$('launcherBody');
-  if(apps.length===0){b.innerHTML='<div class="l-empty">登録されているアプリはありません</div>';return;}
+  if(apps.length===0){b.innerHTML='<div class="l-empty">アプリはまだ登録されていません</div>';return;}
   var h='',i;
   if(view==='list'){
     h='<div class="l-list">';
     for(i=0;i<apps.length;i++){var a=apps[i];
-      h+='<article class="l-row"'+(i===0?' data-t="登録済みアプリ|ここから 起動・フォルダを開く・登録解除 ができます。アイコンはEXEから自動取得されます。"':'')+'>'+
+      h+='<article class="l-row"'+(i===0?' data-t="登録済みアプリ|ここから 起動・ファイルの場所を開く・登録解除 ができます。アイコンはEXEから自動取得されます。"':'')+'>'+
         '<div class="l-main"><div class="l-ico">'+svg(a.icon)+'</div>'+
-        '<div class="l-copy"><h4>'+esc(a.name)+'</h4><p>'+esc(a.desc||'No description')+'</p></div></div>'+
+        '<div class="l-copy"><h4>'+esc(a.name)+'</h4><p>'+esc(a.desc||'説明なし')+'</p></div></div>'+
         '<div class="l-acts">'+appActions(i)+'</div></article>';
     }
     h+='</div>';
@@ -760,7 +748,7 @@ function renderLauncher(){
     h='<div class="l-grid">';
     for(i=0;i<apps.length;i++){var c=apps[i];
       h+='<article class="l-card"><div class="l-card-ico">'+svg(c.icon)+'</div>'+
-        '<div><h4>'+esc(c.name)+'</h4><p>'+esc(c.desc||'No description')+'</p></div>'+
+        '<div><h4>'+esc(c.name)+'</h4><p>'+esc(c.desc||'説明なし')+'</p></div>'+
         '<div class="l-card-acts">'+appActions(i)+'</div></article>';
     }
     h+='</div>';
@@ -794,13 +782,19 @@ window.confirmRegister=function(){
 /* ───────── 解析 ───────── */
 window.refreshStorage=function(){/* 実アプリでは容量情報を再取得（通常は30秒ごとに自動更新） */};
 window.saveLimit=function(){
-  var v=parseInt($('limitInp').value,10)||0,cur=256,pct=Math.min(100,(cur/v*100));
+  var raw=$('limitInp').value.trim();
+  var v=Number(raw);
+  if(!/^\d+$/.test(raw)||!Number.isInteger(v)||v<1||v>10485760){
+    toast('警告ラインには 1～10,485,760 MB の整数を入力してください。');
+    return;
+  }
+  var cur=256,pct=Math.min(100,(cur/v*100));
   $('storStats').textContent=cur+' MB / '+v+' MB ('+pct.toFixed(1)+'%)';
   var f=$('storFill');f.style.width=pct+'%';f.classList.toggle('warn',pct>90);
   toast('設定を保存しました');
 };
 var autoOn=false;
-window.toggleAuto=function(){autoOn=!autoOn;$('autoBtn').classList.toggle('on',autoOn);toast(autoOn?'自動起動を有効にしました':'自動起動を無効にしました');};
+window.toggleAuto=function(){autoOn=!autoOn;$('autoBtn').classList.toggle('on',autoOn);toast(autoOn?'自動起動をオンにしました':'自動起動をオフにしました');};
 $('autoBtn').innerHTML=svg('power')+'<span>自動起動</span>';
 
 /* 取り込み進捗シミュレーション */
@@ -808,16 +802,18 @@ var importTimer=null,importCancel=false;
 window.confirmImport=function(){
   var targets=[];ARCHIVES.forEach(function(f,i){if(archiveSel.has(i))targets.push(f.name);});
   var total=targets.length;if(total===0)return;
+  if(importTimer){clearInterval(importTimer);importTimer=null;}
   closeModal('m-archive');
+  $('importOpenBtn').disabled=true;
   $('prog').classList.add('on');importCancel=false;
   var done=0;
   $('progCount').textContent='0/'+total;$('progFill').style.width='0%';
   $('progStatus').textContent=total+'件のログを処理します';
   importTimer=setInterval(function(){
-    if(importCancel){clearInterval(importTimer);$('prog').classList.remove('on');toast('解析の中断を要求しました');return;}
+    if(importCancel){clearInterval(importTimer);importTimer=null;$('importOpenBtn').disabled=false;$('prog').classList.remove('on');toast('取り込みの停止を要求しました');return;}
     $('progStatus').textContent='処理中: '+targets[done];
     done++;$('progCount').textContent=done+'/'+total;$('progFill').style.width=(done/total*100)+'%';
-    if(done>=total){clearInterval(importTimer);$('progStatus').textContent='完了';setTimeout(function(){$('prog').classList.remove('on');},700);}
+    if(done>=total){clearInterval(importTimer);importTimer=null;$('importOpenBtn').disabled=false;$('progStatus').textContent='完了';}
   },700);
 };
 window.cancelImport=function(){importCancel=true;};
@@ -849,10 +845,9 @@ window.archiveSelectAll=function(){if(archiveSel.size===ARCHIVES.length)archiveS
 
 /* ───────── クリーンアップモーダル ───────── */
 var SRC_LOGS=[
-  {name:'output_log_2025-04-30.txt',size:'12.4 MB'},
-  {name:'output_log_2025-05-01.txt',size:'9.8 MB'},
-  {name:'output_log_2025-05-02.txt',size:'15.1 MB'},
-  {name:'output_log_2025-05-03.txt',size:'7.2 MB'}
+  {name:'output_log_2025-04-30_20-15-00.txt',size:'12.4 MB'},
+  {name:'output_log_2025-05-01_18-30-00.txt',size:'9.8 MB'},
+  {name:'output_log_2025-05-02_21-00-00.txt',size:'15.1 MB'}
 ];
 var cleanupSel=new Set();
 function bytesOf(s){return parseFloat(s);} // 表示用の簡易合計（MB前提）
@@ -877,16 +872,17 @@ window.cleanupToggleAll=function(){if(cleanupSel.size===SRC_LOGS.length)cleanupS
 window.confirmCleanup=function(){var n=cleanupSel.size;closeModal('m-cleanup');toast('元ログ '+n+' 件を削除しました');};
 
 /* ───────── ログビューア ───────── */
-var P='2025.05.0';
 function L(t,c,cats){return {t:t,c:c||'',cats:cats||[]};}
 var LOGFILES=[
-  {date:'2025/04/30 (水) 20:15',size:'2.40 MB',src:'output_log_2025-04-30.txt',lines:[
+  {date:'2025/04/30 (水) 20:15',size:'2.40 MB',src:'output_log_2025-04-30_20-15-00.txt',lines:[
     L('2025.04.30 20:15:03 Log        -  VRChat Version 2025.1.x'),
     L('2025.04.30 20:15:04 Log        -  [Behaviour] Initializing...'),
     L('2025.04.30 20:15:30 Log        -  [Behaviour] Entering Room: <mark class="hl">Sample World A</mark>','tl-w',['world']),
     L('2025.04.30 20:15:31 Log        -  [Behaviour] Joining wrld_1111aaaa:00001~friends~region(jp)'),
     L('2025.04.30 20:15:35 Log        -  [Behaviour] OnPlayerJoined <mark class="hl">User_A</mark> (usr_aaaa0001)','tl-pj',['player']),
     L('2025.04.30 20:15:36 Log        -  [Behaviour] OnPlayerJoined <mark class="hl">User_B</mark> (usr_bbbb0002)','tl-pj',['player']),
+    L('2025.04.30 20:15:50 Log        -  [USharpVideo] Started video load for URL: <mark class="hl">https://example.com/sample-video</mark>','tl-v',['video']),
+    L('2025.04.30 20:16:00 Log        -  [VRC Camera] Took screenshot to: C:\\Users\\user\\Pictures\\VRChat\\img_0001.png','tl-ph',['photo']),
     L('2025.04.30 20:16:02 Log        -  Received Notification: &lt;Notification from <mark class="hl">User_C</mark>&gt; friend request','tl-n',['notification']),
     L('2025.04.30 20:16:15 Warning    -  [Network] Connection quality degraded','tl-wa',['warning']),
     L('2025.04.30 20:16:20 Error      -  [Avatar] Failed to load avatar asset','tl-e',['error']),
@@ -895,7 +891,7 @@ var LOGFILES=[
     L('2025.04.30 20:20:10 Log        -  [Behaviour] OnLeftRoom','tl-w',['world']),
     L('2025.04.30 20:20:15 Log        -  [Behaviour] Entering Room: <mark class="hl">Demo Lounge</mark>','tl-w',['world'])
   ]},
-  {date:'2025/05/01 (木) 18:30',size:'1.80 MB',src:'output_log_2025-05-01.txt',lines:[
+  {date:'2025/05/01 (木) 18:30',size:'1.80 MB',src:'output_log_2025-05-01_18-30-00.txt',lines:[
     L('2025.05.01 18:30:02 Log        -  VRChat Version 2025.1.x'),
     L('2025.05.01 18:30:03 Log        -  [Behaviour] Initializing...'),
     L('2025.05.01 18:30:40 Log        -  [Behaviour] Entering Room: <mark class="hl">Test Hub</mark>','tl-w',['world']),
@@ -908,7 +904,7 @@ var LOGFILES=[
     L('2025.05.01 19:06:00 Debug      -  [OSC] Endpoint registered: /avatar/parameters','tl-db',['debug']),
     L('2025.05.01 21:00:00 Log        -  [Behaviour] OnLeftRoom','tl-w',['world'])
   ]},
-  {date:'2025/05/02 (金) 21:00',size:'3.10 MB',src:'output_log_2025-05-02.txt',lines:[
+  {date:'2025/05/02 (金) 21:00',size:'3.10 MB',src:'output_log_2025-05-02_21-00-00.txt',lines:[
     L('2025.05.02 21:00:05 Log        -  VRChat Version 2025.1.x'),
     L('2025.05.02 21:05:00 Log        -  [Behaviour] Entering Room: <mark class="hl">Demo Lounge</mark>','tl-w',['world']),
     L('2025.05.02 21:05:01 Log        -  [Behaviour] Joining wrld_3333cccc:00007~public~region(us)'),
@@ -922,7 +918,7 @@ var LOGFILES=[
     L('2025.05.02 23:00:00 Debug      -  [OSC] Service discovery completed','tl-db',['debug'])
   ]}
 ];
-var lvFile=0,lvFilter=null,lvZoom=1;
+var lvFile=0,lvFilters=new Set(),lvZoom=1;
 function renderLvList(){
   var h='';
   LOGFILES.forEach(function(f,i){
@@ -932,24 +928,30 @@ function renderLvList(){
   $('lvList').innerHTML=h;$('lvCount').textContent=LOGFILES.length+' 件';
 }
 function renderTerm(){
-  var f=LOGFILES[lvFile],h='',shown=0;
+  var f=LOGFILES[lvFile],h='',shown=0,hasFilter=lvFilters.size>0;
   f.lines.forEach(function(ln){
-    var match=!lvFilter||ln.cats.indexOf(lvFilter)!==-1;
+    var match=!hasFilter||ln.cats.some(function(cat){return lvFilters.has(cat);});
     if(!match)return;shown++;
     h+='<div class="tl '+ln.c+'" style="font-size:'+(0.78*lvZoom).toFixed(2)+'rem">'+ln.t+'</div>';
   });
   $('term').innerHTML=h;
   $('lvSub').textContent=f.src;
-  $('lvLineCount').textContent=lvFilter?(shown+' / '+f.lines.length+' 行'):(f.lines.length+' 行');
+  $('lvLineCount').textContent=hasFilter?(shown+' / '+f.lines.length+' 行'):(f.lines.length+' 行');
+  $('lvFilterClear').disabled=!hasFilter;
   var z=$('lvZoom');if(lvZoom!==1){z.style.display='';z.textContent=Math.round(lvZoom*100)+'%';}else z.style.display='none';
 }
 window.selectLog=function(i){lvFile=i;renderLvList();$('term').scrollTop=0;renderTerm();};
 window.toggleFilter=function(k,btn){
-  if(lvFilter===k){lvFilter=null;btn.classList.remove('on');}
-  else{lvFilter=k;document.querySelectorAll('#lvLegend .lg').forEach(function(b){b.classList.remove('on');});btn.classList.add('on');}
+  if(lvFilters.has(k)){lvFilters.delete(k);btn.classList.remove('on');}
+  else{lvFilters.add(k);btn.classList.add('on');}
   $('term').scrollTop=0;renderTerm();
 };
-window.openLogViewer=function(){lvFilter=null;lvZoom=1;document.querySelectorAll('#lvLegend .lg').forEach(function(b){b.classList.remove('on');});renderLvList();renderTerm();openModal('m-logviewer');};
+window.clearFilters=function(){
+  lvFilters.clear();
+  document.querySelectorAll('#lvLegend .lg[data-k]').forEach(function(b){b.classList.remove('on');});
+  $('term').scrollTop=0;renderTerm();
+};
+window.openLogViewer=function(){lvFilters.clear();lvZoom=1;document.querySelectorAll('#lvLegend .lg[data-k]').forEach(function(b){b.classList.remove('on');});renderLvList();renderTerm();openModal('m-logviewer');};
 $('term').addEventListener('wheel',function(e){
   if(!e.ctrlKey)return;e.preventDefault();
   lvZoom=Math.round(Math.min(2.5,Math.max(0.5,lvZoom+(e.deltaY<0?0.1:-0.1)))*100)/100;
@@ -970,8 +972,8 @@ var DB=[
  {name:'imported_logs',label:'取込済みログ',view:false,desc:'本文と解析版の取込済み識別情報テーブル',
   cols:[C('log_name','元ログ名'),C('content_sha256','本文SHA-256'),C('content_size','本文バイト長'),C('parser_version','解析版')],
   rows:[
-   ['output_log_2025-05-03.txt','<BLOB>','1048576','2'],
-   ['output_log_2025-05-02.txt','<BLOB>','2097152','2']
+   ['output_log_2025-05-03.txt','<BLOB>','1048576','3'],
+   ['output_log_2025-05-02.txt','<BLOB>','2097152','3']
   ]},
  {name:'visits',label:'Join履歴',view:false,desc:'Joinしたインスタンスに紐づくデータテーブル',
   cols:[C('id','ID'),C('session_id','セッション'),C('world_name','ワールド名'),C('instance_id','インスタンスID'),C('instance_type','インスタンスタイプ'),C('region','リージョン'),C('join_time','Join時刻'),C('leave_time','Leave時刻')],
@@ -998,15 +1000,15 @@ var DB=[
    ['usr_cccc0003', 'User_C'],
    ['usr_dddd0004', 'User_D']
   ]},
- {name:'notifications',label:'通知',view:false,desc:'招待やグループ通知などの履歴テーブル',
-  cols:[C('id','ID'),C('notif_type','通知種別'),C('message','本文'),C('sender_name','送信者名'),C('sender_user_id','送信者ID'),C('notif_id','VRC通知ID'),C('session_id','セッション'),C('created_at','作成時刻'),C('received_at','受信時刻'),C('target_world_name','遷移先ワールド名'),C('target_instance_id','遷移先インスタンスID'),C('target_instance_type','遷移先インスタンスタイプ'),C('target_owner','遷移先オーナー'),C('target_region','遷移先リージョン')],
+ {name:'notifications',label:'通知',view:false,desc:'インバイトやboop、グループ通知などの履歴テーブル',
+  cols:[C('id','ID'),C('session_id','セッション'),C('notif_id','VRC通知ID'),C('notif_type','通知種別'),C('sender_user_id','送信者ID'),C('sender_name','送信者名'),C('message','本文'),C('created_at','作成時刻'),C('received_at','受信時刻'),C('target_world_name','遷移先ワールド名'),C('target_instance_id','遷移先インスタンスID'),C('target_instance_type','遷移先インスタンスタイプ'),C('target_owner','遷移先オーナー'),C('target_region','遷移先リージョン')],
   rows:[
-   ['7', 'group', 'グループ投稿の通知', 'User_B', 'usr_bbbb0002', 'not_xxxx0003', '2', '2025-05-01 19:00:00', '2025-05-01 19:00:03', 'NULL', 'NULL', 'NULL', 'NULL', 'NULL'],
-   ['6', 'invite', 'Join me!', 'User_A', 'usr_aaaa0001', 'not_xxxx0002', '3', '2025-05-02 21:20:00', '2025-05-02 21:20:01', 'Sample World B', '00003', 'private', 'usr_aaaa0001', 'jp'],
-   ['5', 'friendRequest', 'フレンド申請が届きました', 'User_C', 'usr_cccc0003', 'not_xxxx0001', '3', '2025-05-02 21:10:00', '2025-05-02 21:10:02', 'NULL', 'NULL', 'NULL', 'NULL', 'NULL']
+   ['7', '2', 'not_xxxx0003', 'group', 'usr_bbbb0002', 'User_B', 'グループ投稿の通知', '2025-05-01 19:00:00', '2025-05-01 19:00:03', 'NULL', 'NULL', 'NULL', 'NULL', 'NULL'],
+   ['6', '3', 'not_xxxx0002', 'invite', 'usr_aaaa0001', 'User_A', 'Join me!', '2025-05-02 21:20:00', '2025-05-02 21:20:01', 'Sample World B', '00003', 'private', 'usr_aaaa0001', 'jp'],
+   ['5', '3', 'frq_xxxx0001', 'friendRequest', 'usr_cccc0003', 'User_C', 'フレンド申請が届きました', '2025-05-02 21:10:00', '2025-05-02 21:10:02', 'NULL', 'NULL', 'NULL', 'NULL', 'NULL']
   ]},
  {name:'screenshots',label:'写真',view:false,desc:'撮影した写真に紐づく関連情報テーブル',
-  cols:[C('id','ID'),C('visit_id','Join'),C('file_path','ファイルパス'),C('resolution_width','幅'),C('resolution_height','高さ'),C('timestamp','撮影時刻'),C('session_id','セッション')],
+  cols:[C('id','ID'),C('visit_id','Join'),C('file_path','ファイルパス'),C('resolution_width','幅'),C('resolution_height','高さ'),C('timestamp','撮影時刻'),C('session_id','セッションID')],
   rows:[
    ['23', '10', 'C:\\Users\\user\\Pictures\\VRChat\\2025-05\\img_0003.png', '1920', '1080', '2025-05-02 23:10:00', '3'],
    ['22', '11', 'C:\\Users\\user\\Pictures\\VRChat\\2025-05\\img_0002.png', '3840', '2160', '2025-05-02 21:40:00', '3'],
@@ -1119,8 +1121,8 @@ window.toggleSort=function(col){
 window.openModal=function(id){$(id).classList.add('on');};
 window.closeModal=function(id){$(id).classList.remove('on');};
 window.openCredit=function(){openModal('m-credit');};
-// オーバーレイ背景クリックで閉じる（fullscreen以外）
-['m-archive','m-logviewer'].forEach(function(id){
+// オーバーレイ背景クリックで閉じる（ログビューアのみ）
+['m-logviewer'].forEach(function(id){
   $(id).addEventListener('mousedown',function(e){if(e.target===this)closeModal(id);});
 });
 
