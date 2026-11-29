@@ -25,8 +25,8 @@ pub struct StartupImportSettings {
 pub fn get_startup_import_settings() -> Result<StartupImportSettings, String> {
     let stella = config::load_stellarecord_setting();
     let preference = config::load_startup_import_preference();
-    let log_archive_path = stella.get_effective_archive_dir().ok_or_else(|| message!("Commands.Settings.getStartupImportSettings.logDestinationSaveReadFailed").to_string())?;
-    let database_path = stella.get_effective_db_path().ok_or_else(|| message!("Commands.Settings.getStartupImportSettings.databaseDestinationSaveReadFailed").to_string())?;
+    let log_archive_path = stella.get_effective_archive_dir().ok_or_else(|| crate::messages::commands::settings::GET_STARTUP_IMPORT_SETTINGS_LOG_DESTINATION_SAVE_READ_FAILED.to_string())?;
+    let database_path = stella.get_effective_db_path().ok_or_else(|| crate::messages::commands::settings::GET_STARTUP_IMPORT_SETTINGS_DATABASE_DESTINATION_SAVE_READ_FAILED.to_string())?;
 
     // Polaris が未導入でも、設定画面から別の読込元を選択できるようにする。
     let source_log_path = config::load_source_log_dir().map(|path| path.display().to_string()).unwrap_or_default();
@@ -48,7 +48,7 @@ pub fn change_source_log_directory() -> Result<Option<String>, String> {
 pub(super) fn save_source_log_directory(path: String) -> Result<String, String> {
     let directory = std::path::Path::new(&path);
     if !directory.is_absolute() || !directory.is_dir() {
-        return Err(message!("Commands.Settings.saveSourceLogDirectory.invalid").to_string());
+        return Err(crate::messages::commands::settings::SAVE_SOURCE_LOG_DIRECTORY_INVALID.to_string());
     }
     std::fs::read_dir(directory).map_err(|err| crate::utils::command_read_err(directory, err))?;
     config::save_source_log_path(&path)?;
@@ -91,9 +91,9 @@ fn bytes_to_archive_limit_mb(bytes: u64) -> u64 {
 /// UI と同じ 1 MB～10 TB の範囲を検証してバイト数へ変換する。
 fn archive_limit_mb_to_bytes(mb: u64) -> Result<u64, String> {
     if !(1..=MAX_ARCHIVE_LIMIT_MB).contains(&mb) {
-        return Err(message!("Commands.Settings.archiveLimitMbToBytes.text").to_string());
+        return Err(crate::messages::commands::settings::ARCHIVE_LIMIT_MB_TO_BYTES_TEXT.to_string());
     }
-    mb.checked_mul(ONE_MB_BYTES).ok_or_else(|| message!("Commands.Settings.archiveLimitMbToBytes.convertFailed").to_string())
+    mb.checked_mul(ONE_MB_BYTES).ok_or_else(|| crate::messages::commands::settings::ARCHIVE_LIMIT_MB_TO_BYTES_CONVERT_FAILED.to_string())
 }
 
 /// 3か所の設定を順に保存し、途中失敗時は開始前の値へ復元する。
@@ -128,7 +128,7 @@ where
         if rollback_errors.is_empty() {
             return Err(err);
         }
-        return Err(format!(message!("Commands.Settings.persistManagementSettings.settingsRestoreFailed"), rollback_errors.join(" / "), err = err));
+        return Err(crate::messages::commands::settings::persist_management_settings_settings_restore_failed(&err, &(rollback_errors.join(" / "))));
     }
 
     Ok(())

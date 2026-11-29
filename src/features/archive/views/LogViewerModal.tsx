@@ -1,4 +1,4 @@
-import { getMsg } from '../../../messages/getMsg';
+import { messages } from '../../../messages/ja';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { renderHighlightedBody, splitLogLine } from '../models/logFormat';
@@ -15,7 +15,7 @@ const zoomMin = 0.5;
 const zoomMax = 2.5;
 
 /** フィルタチップ定義 — クリックで仮想リストを該当行に絞り込む */
-const CHIPS: { key: string; label: string; colorClass: string; matchKeys?: string[] }[] = [{ key: 'world', label: getMsg('LogViewer.worldCategory'), colorClass: styles.legendWorld }, { key: 'notification', label: getMsg('LogViewer.notificationCategory'), colorClass: styles.legendNotification }, { key: 'player', label: getMsg('LogViewer.playerCategory'), colorClass: styles.legendPlayerJoin, matchKeys: ['player-join', 'player-left'] }, { key: 'video', label: getMsg('LogViewer.videoCategory'), colorClass: styles.legendVideo }, { key: 'photo', label: getMsg('LogViewer.photoCategory'), colorClass: styles.legendPhoto }, { key: 'warning', label: getMsg('LogViewer.warningCategory'), colorClass: styles.legendWarning }, { key: 'error', label: getMsg('LogViewer.errorCategory'), colorClass: styles.legendError }, { key: 'debug', label: getMsg('LogViewer.debugCategory'), colorClass: styles.legendDebug }];
+const CHIPS: { key: string; label: string; colorClass: string; matchKeys?: string[] }[] = [{ key: 'world', label: messages.LogViewer.worldCategory, colorClass: styles.legendWorld }, { key: 'notification', label: messages.LogViewer.notificationCategory, colorClass: styles.legendNotification }, { key: 'player', label: messages.LogViewer.playerCategory, colorClass: styles.legendPlayerJoin, matchKeys: ['player-join', 'player-left'] }, { key: 'video', label: messages.LogViewer.videoCategory, colorClass: styles.legendVideo }, { key: 'photo', label: messages.LogViewer.photoCategory, colorClass: styles.legendPhoto }, { key: 'warning', label: messages.LogViewer.warningCategory, colorClass: styles.legendWarning }, { key: 'error', label: messages.LogViewer.errorCategory, colorClass: styles.legendError }, { key: 'debug', label: messages.LogViewer.debugCategory, colorClass: styles.legendDebug }];
 
 const categoryClassMap: Record<string, string> = { world: styles.categoryWorld, notification: styles.categoryNotification, 'player-join': styles.categoryPlayerJoin, 'player-left': styles.categoryPlayerLeft, video: styles.categoryVideo, photo: styles.categoryPhoto };
 
@@ -117,15 +117,15 @@ function LogSearchControls({ rawLines, isLoaded, dialogRef, onJump }: {
 
   const status = result
     ? hasMatches
-      ? getMsg('LogViewer.searchPosition', { current: result.position + 1, total: result.indices.length })
-      : getMsg('LogViewer.searchEmpty')
+      ? messages.LogViewer.searchPosition({ current: result.position + 1, total: result.indices.length })
+      : messages.LogViewer.searchEmpty
     : '';
 
   return (
     <form className={styles.searchBar} role="search" onSubmit={(event) => { event.preventDefault(); findMatch(1); }}>
-      <input ref={inputRef} id="log-viewer-search" type="search" className={styles.searchInput} value={searchText} aria-label={getMsg('LogViewer.searchLabel')} placeholder={getMsg('LogViewer.searchPlaceholder')} autoComplete="off" spellCheck={false} disabled={!isLoaded} aria-describedby="log-viewer-search-status" onChange={(event) => { setSearchText(event.target.value); setResult(null); }} />
+      <input ref={inputRef} id="log-viewer-search" type="search" className={styles.searchInput} value={searchText} aria-label={messages.LogViewer.searchLabel} placeholder={messages.LogViewer.searchPlaceholder} autoComplete="off" spellCheck={false} disabled={!isLoaded} aria-describedby="log-viewer-search-status" onChange={(event) => { setSearchText(event.target.value); setResult(null); }} />
       <span id="log-viewer-search-status" className={styles.searchStatus} role="status">{status}</span>
-      <button type="submit" className={styles.searchButton} disabled={!isLoaded || !searchText.trim()} aria-label={getMsg('LogViewer.searchSubmit')}><StellaIcon name={stellaIconNames.search} className={styles.searchIcon} aria-hidden="true" /></button>
+      <button type="submit" className={styles.searchButton} disabled={!isLoaded || !searchText.trim()} aria-label={messages.LogViewer.searchSubmit}><StellaIcon name={stellaIconNames.search} className={styles.searchIcon} aria-hidden="true" /></button>
     </form>
   );
 }
@@ -260,19 +260,19 @@ export function LogViewerModal({ logViewerData: selectedData, archiveFiles, exte
         {/* ── サイドバー ── */}
         <aside className={styles.sidebar}>
           <div className={styles.sidebarHeader}>
-            <span className={styles.sidebarTitle}>{getMsg('LogViewer.filesHeading')}</span>
-            <span className={styles.sidebarCount}>{sidebarCount}{getMsg('LogViewer.fileCountSuffix')}</span>
+            <span className={styles.sidebarTitle}>{messages.LogViewer.filesHeading}</span>
+            <span className={styles.sidebarCount}>{sidebarCount}{messages.LogViewer.fileCountSuffix}</span>
           </div>
           <div className={styles.sidebarFolderSwitcher}>
-            <button type="button" className={styles.sidebarFolderButton} onClick={onPickExternalFiles} disabled={isLoading}>{getMsg('LogViewer.selectFile')}</button>
+            <button type="button" className={styles.sidebarFolderButton} onClick={onPickExternalFiles} disabled={isLoading}>{messages.LogViewer.selectFile}</button>
             {hasExternalFiles && (
-              <button type="button" className={styles.sidebarFolderButton} onClick={onClearExternalFiles} disabled={isLoading}>{getMsg('LogViewer.clearSelection')}</button>
+              <button type="button" className={styles.sidebarFolderButton} onClick={onClearExternalFiles} disabled={isLoading}>{messages.LogViewer.clearSelection}</button>
             )}
           </div>
           <div className={styles.sidebarList}>
             {hasExternalFiles && (
               <>
-                <div className={styles.sidebarDivider}>{getMsg('LogViewer.selectedFiles')}</div>
+                <div className={styles.sidebarDivider}>{messages.LogViewer.selectedFiles}</div>
                 {externalFiles.map((filePath) => {
                   const isActive = filePath === logViewerData.archive_name;
                   const name = getFileNameFromPath(filePath);
@@ -285,11 +285,11 @@ export function LogViewerModal({ logViewerData: selectedData, archiveFiles, exte
                     </button>
                   );
                 })}
-                <div className={styles.sidebarDivider}>{getMsg('LogViewer.archivesHeading')}</div>
+                <div className={styles.sidebarDivider}>{messages.LogViewer.archivesHeading}</div>
               </>
             )}
             {archiveFiles.length === 0 && !hasExternalFiles ? (
-              <div className={styles.sidebarEmpty}>{getMsg('LogViewer.archiveEmpty')}</div>
+              <div className={styles.sidebarEmpty}>{messages.LogViewer.archiveEmpty}</div>
             ) : (
               archiveFiles.map((file) => {
                 const isActive = file.name === logViewerData.archive_name;
@@ -311,14 +311,14 @@ export function LogViewerModal({ logViewerData: selectedData, archiveFiles, exte
         <div className={styles.main}>
           <div className={styles.mainHeader}>
             <div className={styles.mainHeaderCopy}>
-              <h3 id="log-viewer-title" className={styles.mainTitle} tabIndex={-1} autoFocus>{getMsg('common.logViewer')}</h3>
+              <h3 id="log-viewer-title" className={styles.mainTitle} tabIndex={-1} autoFocus>{messages.common.logViewer}</h3>
               <p id="log-viewer-source" className={styles.mainSub}>{logViewerData.source_name}</p>
             </div>
             <div className={styles.mainHeaderMeta}>
               <span className={`${styles.lineCount} ${selectedData && !isLoaded ? styles.lineCountLoading : ''}`}>
                 {activeFilters.length > 0
-                  ? getMsg('LogViewer.filteredLineCount', { filtered: String(filteredIndices?.length ?? 0), total: String(logViewerData.raw_lines.length) })
-                  : getMsg('LogViewer.lineCount', { count: String(logViewerData.raw_lines.length) })}
+                  ? messages.LogViewer.filteredLineCount({ filtered: String(filteredIndices?.length ?? 0), total: String(logViewerData.raw_lines.length) })
+                  : messages.LogViewer.lineCount({ count: String(logViewerData.raw_lines.length) })}
               </span>
               {zoomLevel !== 1 && (
                 <span className={styles.zoomBadge}>{Math.round(zoomLevel * 100)}%</span>
@@ -334,17 +334,17 @@ export function LogViewerModal({ logViewerData: selectedData, archiveFiles, exte
                 {chip.label}
               </button>
             ))}
-            <button type="button" className={styles.filterClear} disabled={!selectedData || activeFilters.length === 0} aria-label={getMsg('LogViewer.clearFiltersLabel')} onClick={() => { setActiveFilters([]); }}>{getMsg('LogViewer.clearFilters')}</button>
+            <button type="button" className={styles.filterClear} disabled={!selectedData || activeFilters.length === 0} aria-label={messages.LogViewer.clearFiltersLabel} onClick={() => { setActiveFilters([]); }}>{messages.LogViewer.clearFilters}</button>
           </div>
 
           <LogSearchControls key={logViewerData.archive_name} rawLines={logViewerData.raw_lines} isLoaded={selectedData !== null && isLoaded} dialogRef={dialogRef} onJump={jumpToSearchMatch} />
 
           <div className={styles.logList} ref={listRef}>
-            {!selectedData && <p className={styles.logEmpty} role="status">{getMsg(hasNoLogs ? 'LogViewer.logsEmpty' : 'LogViewer.selectLog')}</p>}
+            {!selectedData && <p className={styles.logEmpty} role="status">{hasNoLogs ? messages.LogViewer.logsEmpty : messages.LogViewer.selectLog}</p>}
             {isLoading && (
               <div className={styles.loadingOverlay}>
                 <div className={styles.loadingSpinner} />
-                <span className={styles.loadingText}>{getMsg('common.loadingAscii')}</span>
+                <span className={styles.loadingText}>{messages.common.loadingAscii}</span>
               </div>
             )}
 
@@ -361,7 +361,7 @@ export function LogViewerModal({ logViewerData: selectedData, archiveFiles, exte
           </div>
 
           <div className={shared.modalActions}>
-            <button type="button" className={shared.btn} onClick={closeDialog}>{getMsg(hasNoLogs ? 'common.cancel' : 'common.close')}</button>
+            <button type="button" className={shared.btn} onClick={closeDialog}>{hasNoLogs ? messages.common.cancel : messages.common.close}</button>
           </div>
         </div>
       </div>

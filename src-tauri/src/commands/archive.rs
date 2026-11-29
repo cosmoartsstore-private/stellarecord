@@ -48,7 +48,7 @@ pub(crate) fn resolve_managed_archive_path(archive_store_dir: &Path, file_name: 
     if matches_managed_archive_name(file_name) {
         Ok(archive_store_dir.join(file_name))
     } else {
-        Err(format!(message!("Commands.Archive.resolveManagedArchivePath.archiveFileInvalid"), file_name = file_name))
+        Err(crate::messages::commands::archive::resolve_managed_archive_path_archive_file_invalid(&file_name))
     }
 }
 
@@ -90,8 +90,8 @@ where
 /// `auto_finish` の Drop 時エラーを捨てず、zstd 終端と OS バッファの同期に成功した
 /// ファイルだけを最終アーカイブ名へ昇格できるようにする。
 fn compress_single_file_to_output(src: &Path, output: fs::File) -> Result<(), String> {
-    let mut encoder = zstd::stream::Encoder::new(output, 3).map_err(|err| utils::command_err(message!("Commands.Archive.compressSingleFileToOutput.zstdFailed"), err))?;
-    let file_name = src.file_name().ok_or_else(|| format!(message!("Commands.Archive.compressSingleFileToOutput.fileFailed"), src.display()))?;
+    let mut encoder = zstd::stream::Encoder::new(output, 3).map_err(|err| utils::command_err(crate::messages::commands::archive::COMPRESS_SINGLE_FILE_TO_OUTPUT_ZSTD_FAILED, err))?;
+    let file_name = src.file_name().ok_or_else(|| crate::messages::commands::archive::compress_single_file_to_output_file_failed(&src.display()))?;
     let input = open_source_log_for_read(src)?;
     let metadata = input.metadata().map_err(|err| utils::command_read_err(src, err))?;
     let mut header = tar::Header::new_gnu();
@@ -100,14 +100,14 @@ fn compress_single_file_to_output(src: &Path, output: fs::File) -> Result<(), St
     let mut snapshot = input.take(metadata.len());
     {
         let mut tar = tar::Builder::new(&mut encoder);
-        tar.append_data(&mut header, file_name, &mut snapshot).map_err(|err| utils::command_err(message!("Commands.Archive.compressSingleFileToOutput.tarArchiveFailed"), err))?;
+        tar.append_data(&mut header, file_name, &mut snapshot).map_err(|err| utils::command_err(crate::messages::commands::archive::COMPRESS_SINGLE_FILE_TO_OUTPUT_TAR_ARCHIVE_FAILED, err))?;
         if snapshot.limit() != 0 {
-            return Err(message!("Commands.Archive.compressSingleFileToOutput.sourceChanged").to_string());
+            return Err(crate::messages::commands::archive::COMPRESS_SINGLE_FILE_TO_OUTPUT_SOURCE_CHANGED.to_string());
         }
-        tar.finish().map_err(|err| utils::command_err(message!("Commands.Archive.compressSingleFileToOutput.tarArchiveCommitFailed"), err))?;
+        tar.finish().map_err(|err| utils::command_err(crate::messages::commands::archive::COMPRESS_SINGLE_FILE_TO_OUTPUT_TAR_ARCHIVE_COMMIT_FAILED, err))?;
     }
-    let output = encoder.finish().map_err(|err| utils::command_err(message!("Commands.Archive.compressSingleFileToOutput.zstdArchiveCommitFailed"), err))?;
-    output.sync_all().map_err(|err| utils::command_err(message!("Commands.Archive.compressSingleFileToOutput.archiveSynchronizeFailed"), err))?;
+    let output = encoder.finish().map_err(|err| utils::command_err(crate::messages::commands::archive::COMPRESS_SINGLE_FILE_TO_OUTPUT_ZSTD_ARCHIVE_COMMIT_FAILED, err))?;
+    output.sync_all().map_err(|err| utils::command_err(crate::messages::commands::archive::COMPRESS_SINGLE_FILE_TO_OUTPUT_ARCHIVE_SYNCHRONIZE_FAILED, err))?;
     Ok(())
 }
 
@@ -126,7 +126,7 @@ fn collect_source_logs(source_dir: &Path) -> Result<Vec<PathBuf>, String> {
         let entry = match entry {
             Ok(entry) => entry,
             Err(err) => {
-                utils::log_warn(&format!(message!("Commands.Archive.collectSourceLogs.logReadFailed"), err = err));
+                utils::log_warn(&crate::messages::commands::archive::collect_source_logs_log_read_failed(&err));
                 continue;
             }
         };
@@ -202,7 +202,7 @@ fn streaming_prefix_equal(reader_a: &mut impl Read, reader_b: &mut impl Read, ex
 /// 場合のみ置き換える。ログの先頭が書き換わっている場合はデータ破損の
 /// 可能性があるため安全側に倒してスキップし、警告をログに記録する。
 fn build_archive_sync_plan(source_path: &Path, archive_store_dir: &Path) -> Result<Option<ArchiveSyncPlan>, String> {
-    let file_name = source_path.file_name().and_then(|name| name.to_str()).ok_or_else(|| format!(message!("Commands.Archive.buildArchiveSyncPlan.fileFailed"), source_path.display()))?;
+    let file_name = source_path.file_name().and_then(|name| name.to_str()).ok_or_else(|| crate::messages::commands::archive::build_archive_sync_plan_file_failed(&source_path.display()))?;
     let archive_path = archive_store_dir.join(format!("{file_name}.tar.zst"));
     if !archive_path.exists() {
         return Ok(Some(ArchiveSyncPlan { source_path: source_path.to_path_buf(), archive_path, mode: ArchiveSyncMode::Create }));
@@ -211,30 +211,30 @@ fn build_archive_sync_plan(source_path: &Path, archive_store_dir: &Path) -> Resu
     // アーカイブエントリのサイズを tar ヘッダーから取得し、ソースファイルサイズと比較する。
     // 全内容をメモリに読み込まず、ストリーミングでバイト比較を行う。
     let open_errors = ArchiveOpenErrors {
-        zstd: message!("Commands.Archive.buildArchiveSyncPlan.zstdFailed"),
-        entries: message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryEntryListReadFailed"),
-        read: message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryReadFailed"),
+        zstd: crate::messages::commands::archive::BUILD_ARCHIVE_SYNC_PLAN_ZSTD_FAILED,
+        entries: crate::messages::commands::archive::BUILD_ARCHIVE_SYNC_PLAN_ZSTD_ENTRY_ENTRY_LIST_READ_FAILED,
+        read: crate::messages::commands::archive::BUILD_ARCHIVE_SYNC_PLAN_ZSTD_ENTRY_READ_FAILED,
     };
     with_first_archive_entry(&archive_path, open_errors, |entry| {
         let archived_name = entry.path().ok().and_then(|p| p.file_name().and_then(|n| n.to_str()).map(str::to_owned));
         if !entry.header().entry_type().is_file() || archived_name.as_deref() != Some(file_name) {
-            utils::log_warn(&format!(message!("Commands.Archive.buildArchiveSyncPlan.archiveNotExtended"), file_name = file_name));
+            utils::log_warn(&crate::messages::commands::archive::build_archive_sync_plan_archive_not_extended(&file_name));
             return Ok(None);
         }
-        let archived_size = entry.header().size().map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.archiveEntryReadFailed"), err))?;
+        let archived_size = entry.header().size().map_err(|err| utils::command_err(crate::messages::commands::archive::BUILD_ARCHIVE_SYNC_PLAN_ARCHIVE_ENTRY_READ_FAILED, err))?;
 
         let mut source_file = open_source_log_for_read(source_path)?;
         let source_size = source_file.metadata().map_err(|err| utils::command_read_err(source_path, err))?.len();
 
         if source_size < archived_size {
-            utils::log_warn(&format!(message!("Commands.Archive.buildArchiveSyncPlan.zstdLogArchiveUpdateFailed"), file_name = file_name));
+            utils::log_warn(&crate::messages::commands::archive::build_archive_sync_plan_zstd_log_archive_update_failed(&file_name));
             return Ok(None);
         }
 
         if source_size == archived_size {
             let equal = streaming_prefix_equal(entry, &mut source_file, archived_size).map_err(|err| utils::command_read_err(source_path, err))?;
             if !equal {
-                utils::log_warn(&format!(message!("Commands.Archive.buildArchiveSyncPlan.zstdUpdateFailed"), file_name = file_name));
+                utils::log_warn(&crate::messages::commands::archive::build_archive_sync_plan_zstd_update_failed(&file_name));
             }
             return Ok(None);
         }
@@ -242,13 +242,13 @@ fn build_archive_sync_plan(source_path: &Path, archive_store_dir: &Path) -> Resu
         // source_size > archived_size: ソースがアーカイブ済み内容を厳密に拡張しているか確認
         let extends = streaming_prefix_equal(entry, &mut source_file, archived_size).map_err(|err| utils::command_read_err(source_path, err))?;
         if !extends {
-            utils::log_warn(&format!(message!("Commands.Archive.buildArchiveSyncPlan.archiveNotExtended"), file_name = file_name));
+            utils::log_warn(&crate::messages::commands::archive::build_archive_sync_plan_archive_not_extended(&file_name));
             return Ok(None);
         }
 
         Ok(Some(ArchiveSyncPlan { source_path: source_path.to_path_buf(), archive_path: archive_path.clone(), mode: ArchiveSyncMode::Replace }))
     })?
-    .ok_or_else(|| format!(message!("Commands.Archive.buildArchiveSyncPlan.archiveLogFileMissing"), archive_path.display()))
+    .ok_or_else(|| crate::messages::commands::archive::build_archive_sync_plan_archive_log_file_missing(&archive_path.display()))
 }
 
 /// 完全に保存済みのソースログを、追記・差し替え・削除を禁止した状態で返す。
@@ -264,7 +264,7 @@ fn open_archived_source_for_cleanup(source_path: &Path, archive_path: &Path) -> 
         return Ok(None);
     }
 
-    let source_name = source_path.file_name().and_then(|name| name.to_str()).ok_or_else(|| format!(message!("Commands.Archive.isSourceLogExactlyArchived.fileFailed"), source_path.display()))?;
+    let source_name = source_path.file_name().and_then(|name| name.to_str()).ok_or_else(|| crate::messages::commands::archive::is_source_log_exactly_archived_file_failed(&source_path.display()))?;
     let mut source_file =
         fs::OpenOptions::new().access_mode(GENERIC_READ.0 | DELETE.0).share_mode(FILE_SHARE_READ.0).custom_flags(FILE_FLAG_OPEN_REPARSE_POINT.0).open(source_path).map_err(|err| utils::command_open_err(source_path, err))?;
     let source_metadata = source_file.metadata().map_err(|err| utils::command_read_err(source_path, err))?;
@@ -273,17 +273,17 @@ fn open_archived_source_for_cleanup(source_path: &Path, archive_path: &Path) -> 
     }
 
     let open_errors = ArchiveOpenErrors {
-        zstd: message!("Commands.Archive.isSourceLogExactlyArchived.zstdFailed"),
-        entries: message!("Commands.Archive.isSourceLogExactlyArchived.zstdEntryEntryListReadFailed"),
-        read: message!("Commands.Archive.isSourceLogExactlyArchived.zstdEntryReadFailed"),
+        zstd: crate::messages::commands::archive::IS_SOURCE_LOG_EXACTLY_ARCHIVED_ZSTD_FAILED,
+        entries: crate::messages::commands::archive::IS_SOURCE_LOG_EXACTLY_ARCHIVED_ZSTD_ENTRY_ENTRY_LIST_READ_FAILED,
+        read: crate::messages::commands::archive::IS_SOURCE_LOG_EXACTLY_ARCHIVED_ZSTD_ENTRY_READ_FAILED,
     };
     let matched = with_first_archive_entry(archive_path, open_errors, |entry| {
-        let archived_name = entry.path().map_err(|err| utils::command_err(message!("Commands.Archive.isSourceLogExactlyArchived.zstdEntryReadFailed"), err))?.file_name().and_then(|name| name.to_str()).map(str::to_owned);
+        let archived_name = entry.path().map_err(|err| utils::command_err(crate::messages::commands::archive::IS_SOURCE_LOG_EXACTLY_ARCHIVED_ZSTD_ENTRY_READ_FAILED, err))?.file_name().and_then(|name| name.to_str()).map(str::to_owned);
         if archived_name.as_deref() != Some(source_name) || !entry.header().entry_type().is_file() {
-            utils::log_warn(&format!(message!("Commands.Archive.isSourceLogExactlyArchived.logArchiveFileDeleteFailed"), archived_name = archived_name.as_deref().unwrap_or_default(), source_name = source_name));
+            utils::log_warn(&crate::messages::commands::archive::is_source_log_exactly_archived_log_archive_file_delete_failed(&source_name, &archived_name.as_deref().unwrap_or_default()));
             return Ok(None);
         }
-        let archived_size = entry.header().size().map_err(|err| utils::command_err(message!("Commands.Archive.isSourceLogExactlyArchived.archiveEntryReadFailed"), err))?;
+        let archived_size = entry.header().size().map_err(|err| utils::command_err(crate::messages::commands::archive::IS_SOURCE_LOG_EXACTLY_ARCHIVED_ARCHIVE_ENTRY_READ_FAILED, err))?;
         if source_metadata.len() != archived_size {
             return Ok(None);
         }
@@ -339,9 +339,9 @@ fn collect_directory_size(path: &Path) -> Result<u64, String> {
         let is_root = current == path;
         let metadata = match fs::symlink_metadata(&current) {
             Ok(metadata) => metadata,
-            Err(err) if is_root => return Err(utils::command_err(&format!(message!("Commands.Archive.collectDirectorySize.readFailed"), current.display()), err)),
+            Err(err) if is_root => return Err(utils::command_err(&crate::messages::commands::archive::collect_directory_size_read_failed(&current.display()), err)),
             Err(err) => {
-                utils::log_warn(&format!(message!("Commands.Archive.collectDirectorySize.storageEntryReadFailed"), err = err));
+                utils::log_warn(&crate::messages::commands::archive::collect_directory_size_storage_entry_read_failed(&err));
                 continue;
             }
         };
@@ -363,7 +363,7 @@ fn collect_directory_size(path: &Path) -> Result<u64, String> {
             Ok(entries) => entries,
             Err(err) if is_root => return Err(utils::command_read_err(&current, err)),
             Err(err) => {
-                utils::log_warn(&format!(message!("Commands.Archive.collectDirectorySize.storageEntryReadFailed"), err = err));
+                utils::log_warn(&crate::messages::commands::archive::collect_directory_size_storage_entry_read_failed(&err));
                 continue;
             }
         };
@@ -372,7 +372,7 @@ fn collect_directory_size(path: &Path) -> Result<u64, String> {
             let entry = match entry {
                 Ok(entry) => entry,
                 Err(err) => {
-                    utils::log_warn(&format!(message!("Commands.Archive.collectDirectorySize.storageEntryReadFailed"), err = err));
+                    utils::log_warn(&crate::messages::commands::archive::collect_directory_size_storage_entry_read_failed(&err));
                     continue;
                 }
             };
@@ -388,21 +388,21 @@ fn collect_directory_size(path: &Path) -> Result<u64, String> {
 ///
 /// 旧名を先に退避せず、処理中断時に正規のアーカイブ名が欠落する区間を作らない。
 fn replace_file_atomically(temp_path: &Path, target_path: &Path) -> Result<(), String> {
-    fs::rename(temp_path, target_path).map_err(|err| utils::command_err(&format!(message!("Commands.Archive.replaceFileAtomically.failed"), target_path.display()), err))
+    fs::rename(temp_path, target_path).map_err(|err| utils::command_err(&crate::messages::commands::archive::replace_file_atomically_failed(&target_path.display()), err))
 }
 
 /// 圧縮中に元ログが変わっても、既存アーカイブの本文を欠落させる置換は拒否する。
 fn validate_archive_replacement(temp_path: &Path, target_path: &Path) -> Result<(), String> {
-    let changed = || message!("Commands.Archive.writeArchiveSafely.contentChanged").to_string();
+    let changed = || crate::messages::commands::archive::WRITE_ARCHIVE_SAFELY_CONTENT_CHANGED.to_string();
     let errors = || ArchiveOpenErrors {
-        zstd: message!("Commands.Archive.buildArchiveSyncPlan.zstdFailed"),
-        entries: message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryEntryListReadFailed"),
-        read: message!("Commands.Archive.buildArchiveSyncPlan.zstdEntryReadFailed"),
+        zstd: crate::messages::commands::archive::BUILD_ARCHIVE_SYNC_PLAN_ZSTD_FAILED,
+        entries: crate::messages::commands::archive::BUILD_ARCHIVE_SYNC_PLAN_ZSTD_ENTRY_ENTRY_LIST_READ_FAILED,
+        read: crate::messages::commands::archive::BUILD_ARCHIVE_SYNC_PLAN_ZSTD_ENTRY_READ_FAILED,
     };
     with_first_archive_entry(target_path, errors(), |original_entry| {
         with_first_archive_entry(temp_path, errors(), |staged_entry| {
-            let original_size = original_entry.header().size().map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.archiveEntryReadFailed"), err))?;
-            let staged_size = staged_entry.header().size().map_err(|err| utils::command_err(message!("Commands.Archive.buildArchiveSyncPlan.archiveEntryReadFailed"), err))?;
+            let original_size = original_entry.header().size().map_err(|err| utils::command_err(crate::messages::commands::archive::BUILD_ARCHIVE_SYNC_PLAN_ARCHIVE_ENTRY_READ_FAILED, err))?;
+            let staged_size = staged_entry.header().size().map_err(|err| utils::command_err(crate::messages::commands::archive::BUILD_ARCHIVE_SYNC_PLAN_ARCHIVE_ENTRY_READ_FAILED, err))?;
             let original_name = original_entry.path().map_err(|err| utils::command_read_err(target_path, err))?;
             let staged_name = staged_entry.path().map_err(|err| utils::command_read_err(temp_path, err))?;
             if !original_entry.header().entry_type().is_file() || !staged_entry.header().entry_type().is_file() || original_name != staged_name || staged_size < original_size {
@@ -424,7 +424,7 @@ fn validate_archive_replacement(temp_path: &Path, target_path: &Path) -> Result<
 /// 場合は `TempPath` が一時ファイルを除去し、最終名に部分ファイルを残さない。
 fn write_archive_safely(source_path: &Path, target_path: &Path, mode: ArchiveSyncMode) -> Result<(), String> {
     let parent = target_path.parent().unwrap_or_else(|| Path::new("."));
-    let target_name = target_path.file_name().and_then(|name| name.to_str()).ok_or_else(|| format!(message!("Commands.Archive.writeArchiveSafely.archiveFileFailed"), target_path.display()))?;
+    let target_name = target_path.file_name().and_then(|name| name.to_str()).ok_or_else(|| crate::messages::commands::archive::write_archive_safely_archive_file_failed(&target_path.display()))?;
     let staged = tempfile::Builder::new().prefix(&format!(".{target_name}.")).suffix(".tmp").tempfile_in(parent).map_err(|err| utils::command_create_err(parent, err))?;
     let (output, temp_path) = staged.into_parts();
     let temp_path_buf = temp_path.to_path_buf();
@@ -433,7 +433,7 @@ fn write_archive_safely(source_path: &Path, target_path: &Path, mode: ArchiveSyn
 
     match mode {
         ArchiveSyncMode::Create => {
-            fs::rename(&temp_path_buf, target_path).map_err(|err| utils::command_err(&format!(message!("Commands.Archive.writeArchiveSafely.archiveFailed"), target_path.display()), err))?;
+            fs::rename(&temp_path_buf, target_path).map_err(|err| utils::command_err(&crate::messages::commands::archive::write_archive_safely_archive_failed(&target_path.display()), err))?;
         }
         ArchiveSyncMode::Replace => {
             validate_archive_replacement(&temp_path_buf, target_path)?;
@@ -500,15 +500,15 @@ fn encode_log_category_u8(category: &str) -> u8 {
 /// アーカイブ内容は展開せず、ヘッダーのみ読み取る。
 fn read_archive_source_name(archive_path: &Path) -> Result<String, String> {
     let open_errors = ArchiveOpenErrors {
-        zstd: message!("Commands.Archive.readArchiveSourceName.zstdFailed"),
-        entries: message!("Commands.Archive.readArchiveSourceName.zstdEntryEntryListReadFailed"),
-        read: message!("Commands.Archive.readArchiveSourceName.zstdEntryReadFailed"),
+        zstd: crate::messages::commands::archive::READ_ARCHIVE_SOURCE_NAME_ZSTD_FAILED,
+        entries: crate::messages::commands::archive::READ_ARCHIVE_SOURCE_NAME_ZSTD_ENTRY_ENTRY_LIST_READ_FAILED,
+        read: crate::messages::commands::archive::READ_ARCHIVE_SOURCE_NAME_ZSTD_ENTRY_READ_FAILED,
     };
     with_first_archive_entry(archive_path, open_errors, |entry| {
-        let entry_path = entry.path().map_err(|err| utils::command_err(message!("Commands.Archive.readArchiveSourceName.zstdEntryPathFailed"), err))?;
-        entry_path.file_name().and_then(|value| value.to_str()).ok_or_else(|| message!("Commands.Archive.readArchiveSourceName.archiveFileFailed").to_string()).map(str::to_string)
+        let entry_path = entry.path().map_err(|err| utils::command_err(crate::messages::commands::archive::READ_ARCHIVE_SOURCE_NAME_ZSTD_ENTRY_PATH_FAILED, err))?;
+        entry_path.file_name().and_then(|value| value.to_str()).ok_or_else(|| crate::messages::commands::archive::READ_ARCHIVE_SOURCE_NAME_ARCHIVE_FILE_FAILED.to_string()).map(str::to_string)
     })?
-    .ok_or_else(|| format!(message!("Commands.Archive.readArchiveSourceName.archiveLogFileMissing"), archive_path.display()))
+    .ok_or_else(|| crate::messages::commands::archive::read_archive_source_name_archive_log_file_missing(&archive_path.display()))
 }
 
 /// 本文の対応項目との完全一致に用いる DB 登録済み文字列。
@@ -560,9 +560,9 @@ fn collect_db_keyword_markers(conn: &rusqlite::Connection, source_name: &str) ->
            AND sender_name IS NOT NULL AND trim(sender_name) <> ''
     ";
 
-    let mut stmt = conn.prepare(sql).map_err(|err| utils::command_err(message!("Commands.Archive.collectDbKeywordMarkers.prepareFailed"), err))?;
+    let mut stmt = conn.prepare(sql).map_err(|err| utils::command_err(crate::messages::commands::archive::COLLECT_DB_KEYWORD_MARKERS_PREPARE_FAILED, err))?;
 
-    let rows = stmt.query_map([source_name], |row| row.get::<_, String>(0)).map_err(|err| utils::command_err(message!("Commands.Archive.collectDbKeywordMarkers.failed"), err))?;
+    let rows = stmt.query_map([source_name], |row| row.get::<_, String>(0)).map_err(|err| utils::command_err(crate::messages::commands::archive::COLLECT_DB_KEYWORD_MARKERS_FAILED, err))?;
 
     for row in rows {
         match row {
@@ -572,7 +572,7 @@ fn collect_db_keyword_markers(conn: &rusqlite::Connection, source_name: &str) ->
                     markers.push(DbKeywordMarker { text: trimmed.to_string() });
                 }
             }
-            Err(err) => utils::log_warn(&format!(message!("Commands.Archive.collectDbKeywordMarkers.logFailed"), err = err)),
+            Err(err) => utils::log_warn(&crate::messages::commands::archive::collect_db_keyword_markers_log_failed(&err)),
         }
     }
 
@@ -884,7 +884,7 @@ fn emit_log_viewer_chunks(mut reader: impl BufRead, session_id: String, db_keywo
             Ok(0) => break,
             Ok(_) => {}
             Err(err) => {
-                utils::log_warn(&format!(message!("Commands.Archive.emitLogViewerChunks.logReadFailed"), err = err));
+                utils::log_warn(&crate::messages::commands::archive::emit_log_viewer_chunks_log_read_failed(&err));
                 break;
             }
         }
@@ -937,7 +937,7 @@ pub fn list_archive_files() -> Result<Vec<ArchiveFileItem>, String> {
         let entry = match entry {
             Ok(entry) => entry,
             Err(err) => {
-                utils::log_warn(&format!(message!("Commands.Archive.listArchiveFiles.readFailed"), err = err));
+                utils::log_warn(&crate::messages::commands::archive::list_archive_files_read_failed(&err));
                 continue;
             }
         };
@@ -948,7 +948,7 @@ pub fn list_archive_files() -> Result<Vec<ArchiveFileItem>, String> {
                 let size_bytes = match entry.metadata() {
                     Ok(metadata) => metadata.len(),
                     Err(err) => {
-                        utils::log_warn(&format!(message!("Commands.Archive.listArchiveFiles.archiveMetadataReadFailed"), path.display(), err));
+                        utils::log_warn(&crate::messages::commands::archive::list_archive_files_archive_metadata_read_failed(&path.display(), &err));
                         0
                     }
                 };
@@ -970,18 +970,18 @@ fn build_db_keyword_markers(source_name: &str) -> Option<Vec<DbKeywordMarker>> {
             Ok(conn) => match collect_db_keyword_markers(&conn, source_name) {
                 Ok(markers) => Some(markers),
                 Err(err) => {
-                    utils::log_warn(&format!(message!("Commands.Archive.buildDbHints.logKeywordReadFailed"), err = err));
+                    utils::log_warn(&crate::messages::commands::archive::build_db_hints_log_keyword_read_failed(&err));
                     None
                 }
             },
             Err(err) => {
-                utils::log_warn(&format!(message!("Commands.Archive.buildDbHints.logDatabaseOpenFailed"), db_path.display(), err));
+                utils::log_warn(&crate::messages::commands::archive::build_db_hints_log_database_open_failed(&db_path.display(), &err));
                 None
             }
         },
         Ok(_) => None,
         Err(err) => {
-            utils::log_warn(&format!(message!("Commands.Archive.buildDbHints.logDatabasePathFailed"), err = err));
+            utils::log_warn(&crate::messages::commands::archive::build_db_hints_log_database_path_failed(&err));
             None
         }
     }
@@ -993,17 +993,17 @@ fn spawn_compressed_log_stream(archive_path: PathBuf, session_id: String, db_key
         let app_fallback = app.clone();
         let sid_fallback = session_id.clone();
         let open_errors = ArchiveOpenErrors {
-            zstd: message!("Commands.Archive.spawnCompressedLogStream.zstdFailed"),
-            entries: message!("Commands.Archive.spawnCompressedLogStream.zstdEntryEntryListReadFailed"),
-            read: message!("Commands.Archive.spawnCompressedLogStream.zstdEntryReadFailed"),
+            zstd: crate::messages::commands::archive::SPAWN_COMPRESSED_LOG_STREAM_ZSTD_FAILED,
+            entries: crate::messages::commands::archive::SPAWN_COMPRESSED_LOG_STREAM_ZSTD_ENTRY_ENTRY_LIST_READ_FAILED,
+            read: crate::messages::commands::archive::SPAWN_COMPRESSED_LOG_STREAM_ZSTD_ENTRY_READ_FAILED,
         };
         let result = with_first_archive_entry(&archive_path, open_errors, |entry| {
             emit_log_viewer_chunks(BufReader::new(entry), session_id, db_keyword_markers, app);
             Ok(())
         })
-        .and_then(|found| found.ok_or_else(|| format!(message!("Commands.Archive.spawnCompressedLogStream.archiveLogFileMissing"), archive_path.display())));
+        .and_then(|found| found.ok_or_else(|| crate::messages::commands::archive::spawn_compressed_log_stream_archive_log_file_missing(&archive_path.display())));
         if let Err(err) = result {
-            utils::log_warn(&format!(message!("Commands.Archive.spawnCompressedLogStream.logFailed"), err = err));
+            utils::log_warn(&crate::messages::commands::archive::spawn_compressed_log_stream_log_failed(&err));
             utils::emit_event_warn(&app_fallback, "log_viewer_done", sid_fallback);
         }
     });
@@ -1020,7 +1020,7 @@ fn spawn_plain_log_stream(log_path: PathBuf, session_id: String, db_keyword_mark
             Ok(())
         })();
         if let Err(err) = result {
-            utils::log_warn(&format!(message!("Commands.Archive.spawnPlainLogStream.logFailed"), err = err));
+            utils::log_warn(&crate::messages::commands::archive::spawn_plain_log_stream_log_failed(&err));
             utils::emit_event_warn(&app_fallback, "log_viewer_done", sid_fallback);
         }
     });
@@ -1037,7 +1037,7 @@ fn spawn_plain_log_stream(log_path: PathBuf, session_id: String, db_keyword_mark
 pub fn read_archive_log_viewer(file_name: String, session_id: String, app: AppHandle) -> Result<LogViewerMeta, String> {
     let archive_path = resolve_managed_archive_path(&get_archive_store_dir()?, &file_name)?;
     if !archive_path.exists() {
-        return Err(format!(message!("Commands.Archive.readArchiveLogViewer.fileMissing"), file_name = file_name));
+        return Err(crate::messages::commands::archive::read_archive_log_viewer_file_missing(&file_name));
     }
 
     let source_name = read_archive_source_name(&archive_path)?;
@@ -1071,9 +1071,9 @@ pub fn get_storage_status() -> Result<(u64, u64), String> {
 #[tauri::command]
 pub fn open_folder(path: &str) -> Result<(), String> {
     if !Path::new(path).is_dir() {
-        return Err(message!("Commands.Archive.openFolder.directoryOpenFailed").to_string());
+        return Err(crate::messages::commands::archive::OPEN_FOLDER_DIRECTORY_OPEN_FAILED.to_string());
     }
-    opener::open(path).map_err(|err| utils::command_err(message!("Commands.Archive.openFolder.directoryOpenFailed"), err))
+    opener::open(path).map_err(|err| utils::command_err(crate::messages::commands::archive::OPEN_FOLDER_DIRECTORY_OPEN_FAILED, err))
 }
 
 /// `.tar.zst` 内のログと現在内容が一致し、安全に削除可能なソースログを一覧表示する。
@@ -1085,7 +1085,7 @@ pub fn get_deletable_source_logs() -> Result<SourceLogCandidates, String> {
     let source_dir = get_source_log_dir()?;
     let archive_dir = get_archive_store_dir()?;
 
-    let entries = fs::read_dir(&source_dir).map_err(|err| format!(message!("Commands.Archive.getDeletableSourceLogs.logDirectoryReadFailed"), err = err))?;
+    let entries = fs::read_dir(&source_dir).map_err(|err| crate::messages::commands::archive::get_deletable_source_logs_log_directory_read_failed(&err))?;
 
     let mut results: Vec<DeletableLogInfo> = entries
         .filter_map(|entry| {
@@ -1102,7 +1102,7 @@ pub fn get_deletable_source_logs() -> Result<SourceLogCandidates, String> {
                 Ok(Some(file)) => file,
                 Ok(None) => return None,
                 Err(err) => {
-                    utils::log_warn(&format!(message!("Commands.Archive.getDeletableSourceLogs.logVerifyFailed"), err = err, name = name));
+                    utils::log_warn(&crate::messages::commands::archive::get_deletable_source_logs_log_verify_failed(&name, &err));
                     return None;
                 }
             };
@@ -1146,13 +1146,13 @@ pub fn pick_log_files() -> Result<Vec<String>, String> {
 #[tauri::command]
 pub fn read_external_log_viewer(file_path: String, session_id: String, app: AppHandle) -> Result<LogViewerMeta, String> {
     let log_path = PathBuf::from(&file_path);
-    let file_name = log_path.file_name().and_then(|n| n.to_str()).ok_or_else(|| message!("Commands.Archive.readExternalLogViewer.fileReadFailed").to_string())?.to_string();
+    let file_name = log_path.file_name().and_then(|n| n.to_str()).ok_or_else(|| crate::messages::commands::archive::READ_EXTERNAL_LOG_VIEWER_FILE_READ_FAILED.to_string())?.to_string();
 
     if !matches_external_log_format(&file_name) {
-        return Err(format!(message!("Commands.Archive.readExternalLogViewer.logText"), file_name = file_name));
+        return Err(crate::messages::commands::archive::read_external_log_viewer_log_text(&file_name));
     }
     if !log_path.is_file() {
-        return Err(format!(message!("Commands.Archive.readExternalLogViewer.fileMissing"), file_path = file_path));
+        return Err(crate::messages::commands::archive::read_external_log_viewer_file_missing(&file_path));
     }
 
     let is_compressed = file_name.ends_with(".tar.zst");
@@ -1178,7 +1178,7 @@ pub fn delete_source_logs(source_log_path: String, file_names: Vec<String>) -> R
     let source_dir = get_source_log_dir()?;
     // 一覧取得後に設定が変わった場合、別フォルダの同名ファイルへ削除対象を移さない。
     if source_dir != Path::new(&source_log_path) {
-        return Err(message!("Commands.Archive.deleteSourceLogs.sourceDirectoryChanged").to_string());
+        return Err(crate::messages::commands::archive::DELETE_SOURCE_LOGS_SOURCE_DIRECTORY_CHANGED.to_string());
     }
     let archive_dir = get_archive_store_dir()?;
 
@@ -1186,15 +1186,15 @@ pub fn delete_source_logs(source_log_path: String, file_names: Vec<String>) -> R
 
     for file_name in &file_names {
         if !matches_source_log_file_name(file_name) {
-            return Err(format!(message!("Commands.Archive.deleteSourceLogs.fileInvalid"), file_name = file_name));
+            return Err(crate::messages::commands::archive::delete_source_logs_file_invalid(&file_name));
         }
         let source_path = source_dir.join(file_name);
         if source_path.exists() {
             let archive_path = archive_dir.join(format!("{file_name}.tar.zst"));
             if !archive_path.exists() {
-                return Err(format!(message!("Commands.Archive.deleteSourceLogs.archiveTarZstdMissing"), file_name = file_name));
+                return Err(crate::messages::commands::archive::delete_source_logs_archive_tar_zstd_missing(&file_name));
             }
-            let source_file = open_archived_source_for_cleanup(&source_path, &archive_path)?.ok_or_else(|| format!(message!("Commands.Archive.deleteSourceLogs.logArchiveSynchronizeFailed"), file_name = file_name))?;
+            let source_file = open_archived_source_for_cleanup(&source_path, &archive_path)?.ok_or_else(|| crate::messages::commands::archive::delete_source_logs_log_archive_synchronize_failed(&file_name))?;
             delete_open_source_log(source_file, &source_path)?;
             deleted_count += 1;
         }

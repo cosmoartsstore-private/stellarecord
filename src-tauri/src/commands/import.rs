@@ -28,18 +28,18 @@ struct AnalyzeRunGuard {
 fn format_diff_import_completion(summary: &analyze::DiffImportSummary) -> (String, String) {
     let failed_count = summary.failed_filenames.len();
     if failed_count == 0 {
-        return (message!("Commands.Import.formatDiffImportCompletion.zstdArchiveCompleted").to_string(), "100%".to_string());
+        return (crate::messages::commands::import::FORMAT_DIFF_IMPORT_COMPLETION_ZSTD_ARCHIVE_COMPLETED.to_string(), "100%".to_string());
     }
 
     let successful_count = summary.total_count.saturating_sub(failed_count);
     let mut filename_summary = summary.failed_filenames.iter().take(5).cloned().collect::<Vec<_>>().join("、");
     if failed_count > 5 {
-        filename_summary.push_str(message!("Commands.Import.formatDiffImportCompletion.text"));
+        filename_summary.push_str(crate::messages::commands::import::FORMAT_DIFF_IMPORT_COMPLETION_TEXT);
         filename_summary.push_str(&(failed_count - 5).to_string());
         filename_summary.push('件');
     }
 
-    (format!(message!("Commands.Import.formatDiffImportCompletion.saveFailed"), failed_count = failed_count, filename_summary = filename_summary, successful_count = successful_count), format!("{successful_count}/{}", summary.total_count))
+    (crate::messages::commands::import::format_diff_import_completion_save_failed(&successful_count, &failed_count, &filename_summary), format!("{successful_count}/{}", summary.total_count))
 }
 
 impl Drop for AnalyzeRunGuard {
@@ -50,7 +50,7 @@ impl Drop for AnalyzeRunGuard {
 
 /// 新しい取り込みワーカーの開始権を取得し、共有キャンセルフラグを初期化する。
 fn begin_analyze_run(cancel_status: &AnalyzeCancelStatus) -> Result<(Arc<AtomicBool>, AnalyzeRunGuard), String> {
-    cancel_status.running.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).map_err(|_| message!("Commands.Import.beginAnalyzeRun.completed").to_string())?;
+    cancel_status.running.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).map_err(|_| crate::messages::commands::import::BEGIN_ANALYZE_RUN_COMPLETED.to_string())?;
     cancel_status.cancel.store(false, Ordering::SeqCst);
     Ok((cancel_status.cancel.clone(), AnalyzeRunGuard { running: cancel_status.running.clone() }))
 }
@@ -73,7 +73,7 @@ pub fn launch_enhanced_import(app: AppHandle, file_names: Vec<String>, cancel_st
     for file_name in file_names {
         let archive_path = resolve_managed_archive_path(&zst_dir, &file_name)?;
         if !archive_path.exists() {
-            return Err(format!(message!("Commands.Import.launchEnhancedImport.fileMissing"), file_name = file_name));
+            return Err(crate::messages::commands::import::launch_enhanced_import_file_missing(&file_name));
         }
         target_paths.push(archive_path);
     }
@@ -89,25 +89,25 @@ pub fn launch_enhanced_import(app: AppHandle, file_names: Vec<String>, cancel_st
             });
 
             match result {
-                Ok(()) => emit_analyze_progress(&app, format!(message!("Commands.Import.launchEnhancedImport.completed"), total = total), "100%".to_string(), false),
-                Err(err) if err == analyze::ANALYZE_CANCELED_MESSAGE => emit_analyze_progress(&app, message!("Commands.Import.launchEnhancedImport.text").to_string(), "0%".to_string(), false),
+                Ok(()) => emit_analyze_progress(&app, crate::messages::commands::import::launch_enhanced_import_completed(&total), "100%".to_string(), false),
+                Err(err) if err == analyze::ANALYZE_CANCELED_MESSAGE => emit_analyze_progress(&app, crate::messages::commands::import::LAUNCH_ENHANCED_IMPORT_TEXT.to_string(), "0%".to_string(), false),
                 Err(err) => {
-                    utils::log_err(&format!("{}: {err}", message!("Commands.Import.launchEnhancedImport.errorStatus")));
-                    emit_analyze_progress(&app, message!("Commands.Import.launchEnhancedImport.errorStatus").to_string(), "0%".to_string(), false);
+                    utils::log_err(&format!("{}: {err}", crate::messages::commands::import::LAUNCH_ENHANCED_IMPORT_ERROR_STATUS));
+                    emit_analyze_progress(&app, crate::messages::commands::import::LAUNCH_ENHANCED_IMPORT_ERROR_STATUS.to_string(), "0%".to_string(), false);
                 }
             }
         }
         utils::emit_event_warn(&app, "analyze-finished", ());
     });
 
-    Ok(format!(message!("Commands.Import.launchEnhancedImport.archiveStarted"), total = total))
+    Ok(crate::messages::commands::import::launch_enhanced_import_archive_started(&total))
 }
 
 /// 起動時アーカイブ同期と差分インポートのワーカー本体を実行する。
 fn run_startup_archive_import_worker(app: &AppHandle, db_path: &std::path::Path, source_dir: &std::path::Path, archive_store_dir: &std::path::Path, cancel_flag: &AtomicBool) {
     let report_sync_error = |err: &str| {
-        utils::log_err(&format!("{}: {err}", message!("Commands.Import.launchStartupArchiveImport.synchronizeFailed")));
-        emit_analyze_progress(app, message!("Commands.Import.launchStartupArchiveImport.synchronizeFailed").to_string(), "0%".to_string(), false);
+        utils::log_err(&format!("{}: {err}", crate::messages::commands::import::LAUNCH_STARTUP_ARCHIVE_IMPORT_SYNCHRONIZE_FAILED));
+        emit_analyze_progress(app, crate::messages::commands::import::LAUNCH_STARTUP_ARCHIVE_IMPORT_SYNCHRONIZE_FAILED.to_string(), "0%".to_string(), false);
     };
 
     let plans = match collect_pending_archive_sync_plans(source_dir, archive_store_dir) {
@@ -140,10 +140,10 @@ fn run_startup_archive_import_worker(app: &AppHandle, db_path: &std::path::Path,
             let (status, progress) = format_diff_import_completion(&summary);
             emit_analyze_progress(app, status, progress, false);
         }
-        Err(err) if err == analyze::ANALYZE_CANCELED_MESSAGE => emit_analyze_progress(app, message!("Commands.Import.launchStartupArchiveImport.text").to_string(), "0%".to_string(), false),
+        Err(err) if err == analyze::ANALYZE_CANCELED_MESSAGE => emit_analyze_progress(app, crate::messages::commands::import::LAUNCH_STARTUP_ARCHIVE_IMPORT_TEXT.to_string(), "0%".to_string(), false),
         Err(err) => {
-            utils::log_err(&format!("{}: {err}", message!("Commands.Import.launchStartupArchiveImport.errorStatus")));
-            emit_analyze_progress(app, message!("Commands.Import.launchStartupArchiveImport.errorStatus").to_string(), "0%".to_string(), false);
+            utils::log_err(&format!("{}: {err}", crate::messages::commands::import::LAUNCH_STARTUP_ARCHIVE_IMPORT_ERROR_STATUS));
+            emit_analyze_progress(app, crate::messages::commands::import::LAUNCH_STARTUP_ARCHIVE_IMPORT_ERROR_STATUS.to_string(), "0%".to_string(), false);
         }
     }
 }

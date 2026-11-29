@@ -1,4 +1,4 @@
-import { getMsg } from '../../../messages/getMsg';
+import { messages } from '../../../messages/ja';
 import type { AppCard, LauncherViewMode, RegistryCatalog } from '../models/types';
 import shared from '../../../shared/styles/shared.module.css';
 import { StellaIcon, stellaIconNames } from '../../../shared/components/Icons';
@@ -48,7 +48,7 @@ function LauncherItem({ app, viewMode, onLaunch, onOpenFolder, onUnregister }: L
     <div className={isList ? styles.launcherListCopy : styles.launcherCardLargeCopy}>
       <h4>{app.name}</h4>
       <p className={app.description ? undefined : styles.noDescription}>
-        {app.description || getMsg('RegistrySection.noDescription')}
+        {app.description || messages.RegistrySection.noDescription}
       </p>
     </div>
   );
@@ -73,13 +73,13 @@ function LauncherItem({ app, viewMode, onLaunch, onOpenFolder, onUnregister }: L
               : `${shared.btn} ${shared.primary} ${styles.launcherLaunchButton}`
           } onClick={() => {
             onLaunch(app);
-          }}>{getMsg('common.launch')}</button>
+          }}>{messages.common.launch}</button>
         <button type="button" className={shared.btn} onClick={() => {
             onOpenFolder(app);
-          }}>{getMsg('RegistrySection.openFolder')}</button>
+          }}>{messages.RegistrySection.openFolder}</button>
         <button type="button" className={styles.deleteButton} onClick={() => {
             onUnregister(app);
-          }} aria-label={getMsg('RegistrySection.unregisterApplication', { name: app.name })}>
+          }} aria-label={messages.RegistrySection.unregisterApplication({ name: app.name })}>
           <StellaIcon name={stellaIconNames.trash} />
         </button>
       </div>
@@ -95,32 +95,32 @@ export function RegistrySection({ registryApps, launcherViewMode, isReloading, o
     <div className={`${styles.root} ${shared.viewContainer}`}>
       <div className={shared.sectionHeader}>
         <div className={styles.sectionHeaderRow}>
-          <h2>{getMsg('common.launcher')}</h2>
+          <h2>{messages.common.launcher}</h2>
           <div className={styles.headerActions}>
             <div className={styles.launcherViewSwitch}>
               <button type="button" className={`${styles.launcherViewButton} ${launcherViewMode === 'list' ? styles.active : ''}`} onClick={() => {
                   onSetLauncherViewMode('list');
-                }} aria-label={getMsg('RegistrySection.listView')} aria-pressed={launcherViewMode === 'list'}>
+                }} aria-label={messages.RegistrySection.listView} aria-pressed={launcherViewMode === 'list'}>
                 <StellaIcon name={stellaIconNames.list} />
               </button>
               <button type="button" className={`${styles.launcherViewButton} ${launcherViewMode === 'card' ? styles.active : ''}`} onClick={() => {
                   onSetLauncherViewMode('card');
-                }} aria-label={getMsg('RegistrySection.cardView')} aria-pressed={launcherViewMode === 'card'}>
+                }} aria-label={messages.RegistrySection.cardView} aria-pressed={launcherViewMode === 'card'}>
                 <StellaIcon name={stellaIconNames.grid} />
               </button>
             </div>
             <button type="button" className={`${shared.btn} ${shared.primary}`} onClick={onRegisterApp}>
-              <StellaIcon name={stellaIconNames.plus} />{getMsg('common.register')}</button>
+              <StellaIcon name={stellaIconNames.plus} />{messages.common.register}</button>
             <button type="button" className={`${shared.btn} ${styles.reloadButton}`} onClick={onReload} disabled={isReloading}>
               <span className={`${styles.reloadIcon} ${isReloading ? styles.reloadIconSpin : ''}`}>
                 <StellaIcon name={stellaIconNames.refresh} />
-              </span>{getMsg('common.reload')}</button>
+              </span>{messages.common.reload}</button>
           </div>
         </div>
       </div>
       <div className={`${shared.card} ${styles.section}`}>
         {allApps.length === 0 && (
-          <div className={styles.launcherEmptyState}>{getMsg('RegistrySection.empty')}</div>
+          <div className={styles.launcherEmptyState}>{messages.RegistrySection.empty}</div>
         )}
 
         {allApps.length > 0 && (

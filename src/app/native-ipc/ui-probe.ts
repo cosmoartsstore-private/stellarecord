@@ -1,6 +1,6 @@
 import { loadManagementSettings, loadStartupImportSettings } from '../../features/settings/services/settingsService';
 import { listen } from '@tauri-apps/api/event';
-import { getMsg } from '../../messages/getMsg';
+import { messages } from '../../messages/ja';
 import { beginPickerBoundary, observeNextPickerResult, pickerResults, viewerFailures, viewerStarts, releaseStreamLock } from '../../test/native-ipc/picker-boundary';
 import type { LogViewerChunk } from '../../features/archive/models/types';
 import expectedLightLogo from '../../assets/logo-light.png';
@@ -121,7 +121,7 @@ async function run() {
     assert(document.querySelector('.stella-record-root'), '本体のAppが描画されていません。');
     assert(Array.from(document.styleSheets).some(sheet => sheet.href?.endsWith('/browser-probe.css') && sheet.cssRules.length > 0), '本体のCSSが適用されていません。');
     assert(consent.textContent.includes(input.database_path) && consent.textContent.includes(input.log_archive_path), '専用Dataの保存先が表示されていません。');
-    await clickButton(getMsg('StartupImportConsent.decline'), consent); await waitFor('初回確認の終了', () => dialogRemoved('startup-import-title'));
+    await clickButton(messages.StartupImportConsent.decline, consent); await waitFor('初回確認の終了', () => dialogRemoved('startup-import-title'));
     equal(await loadStartupImportSettings(), { enabled: false, preference_set: true, source_log_path: input.source_log_path, log_archive_path: input.log_archive_path, database_path: input.database_path }, '読込拒否の永続化');
     const navigation = document.querySelector('nav'); assert(navigation, 'メインnavがありません。');
     assert(document.querySelector('.stella-record-root.light-theme'), '初期themeがlightではありません。');
@@ -162,23 +162,23 @@ async function run() {
     await decodedImage(navigation, 'STELLA RECORD', expectedDarkLogo);
     await chooseTheme('light'); await decodedImage(navigation, 'STELLA RECORD', expectedLightLogo);
     await chooseTheme('dark');
-    assert(textExists(settings, getMsg('SettingsControls.startupImportNotAllowed')), '初期の取込未許可表示が異なります。');
+    assert(textExists(settings, messages.SettingsControls.startupImportNotAllowed), '初期の取込未許可表示が異なります。');
     const finishedBeforeAllow = analyzeFinishedCount;
-    await clickButton(getMsg('SettingsControls.reviewImportConsent'), settings);
+    await clickButton(messages.SettingsControls.reviewImportConsent, settings);
     await waitFor('許諾再表示のため設定を閉じる', () => dialogRemoved('settings-title'));
     const reconsent = await waitFor('設定からの許諾画面再表示', () => openDialog('startup-import-title'));
-    await clickButton(getMsg('StartupImportConsent.allow'), reconsent);
+    await clickButton(messages.StartupImportConsent.allow, reconsent);
     await waitFor('再許可の完了', () => dialogRemoved('startup-import-title'));
     await waitForAnalyzeFinished(finishedBeforeAllow + 1);
     assert((await loadStartupImportSettings()).enabled, '許可が保存されていません。');
-    await clickButton(getMsg('common.settings')); const reopened = await waitFor('設定の再表示', () => openDialog('settings-title'));
-    assert(textExists(reopened, getMsg('SettingsControls.startupImportDescription')), '許可済み表示が反映されていません。');
-    await clickButton(getMsg('SettingsControls.revokeImportConsent'), reopened);
-    await waitFor('取込許可の取り消し', () => textExists(reopened, getMsg('SettingsControls.startupImportNotAllowed')) && textExists(reopened, getMsg('App.startupImportDisabled')) ? true : undefined);
+    await clickButton(messages.common.settings); const reopened = await waitFor('設定の再表示', () => openDialog('settings-title'));
+    assert(textExists(reopened, messages.SettingsControls.startupImportDescription), '許可済み表示が反映されていません。');
+    await clickButton(messages.SettingsControls.revokeImportConsent, reopened);
+    await waitFor('取込許可の取り消し', () => textExists(reopened, messages.SettingsControls.startupImportNotAllowed) && textExists(reopened, messages.App.startupImportDisabled) ? true : undefined);
     assert(!(await loadStartupImportSettings()).enabled, '無効化が保存されていません。');
     equal(document.querySelector<HTMLInputElement>('#archive-limit-mb')?.value, '512', '再表示時の容量');
-    equal(document.querySelector<HTMLButtonElement>('#theme-mode')?.textContent.trim(), getMsg('SettingsControls.darkTheme'), '再表示時のテーマ');
-    await clickButton(getMsg('SettingsModal.close'), reopened); await waitFor('設定の終了', () => dialogRemoved('settings-title'));
+    equal(document.querySelector<HTMLButtonElement>('#theme-mode')?.textContent.trim(), messages.SettingsControls.darkTheme, '再表示時のテーマ');
+    await clickButton(messages.SettingsModal.close, reopened); await waitFor('設定の終了', () => dialogRemoved('settings-title'));
     await clickButton('クレジット'); const credit = await waitFor('credit dialog', () => openDialog('credit-title'));
     await decodedImage(credit, 'STELLA RECORD', expectedDarkLogo);
     await decodedImage(credit, 'ぷらねっと', expectedAvatar);
@@ -217,7 +217,7 @@ async function run() {
     await clickButton('apps'); await waitFor('登録解除したDB行', () => textExists(document, '0 件') && textExists(document, 'データはありません') ? true : undefined);
     for (const columnLabel of ['IDで並べ替え', '登録日時で並べ替え']) {
       await clickButton(columnLabel);
-      await waitFor(`appsの並べ替え完了: ${columnLabel}`, () => Array.from(document.querySelectorAll('thead th')).some(header => header.getAttribute('aria-sort') === 'ascending') && !textExists(document, getMsg('DatabaseState.tableLoadFailed')) ? true : undefined);
+      await waitFor(`appsの並べ替え完了: ${columnLabel}`, () => Array.from(document.querySelectorAll('thead th')).some(header => header.getAttribute('aria-sort') === 'ascending') && !textExists(document, messages.DatabaseState.tableLoadFailed) ? true : undefined);
     }
   });
   if (input.native_picker) {

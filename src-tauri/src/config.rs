@@ -22,7 +22,7 @@ fn open_key(path: &str) -> Option<RegKey> {
 
 /// HKCU 配下にキーを作成し、失敗時はコマンドエラー文字列に整形して返す。
 fn create_key(path: &str) -> Result<RegKey, String> {
-    RegKey::predef(HKEY_CURRENT_USER).create_subkey(path).map(|(key, _)| key).map_err(|err| utils::command_err(&format!(message!("Config.createKey.registryCreateFailed"), path = path), err))
+    RegKey::predef(HKEY_CURRENT_USER).create_subkey(path).map(|(key, _)| key).map_err(|err| utils::command_err(&crate::messages::config::create_key_registry_create_failed(&path), err))
 }
 
 /// registryから文字列値を読み取る。失敗時は空文字列を返す。
@@ -106,8 +106,8 @@ pub fn save_polaris_setting(setting: &PolarisSetting) -> Result<(), String> {
 /// 指定されたregistryキーパスに Polaris 設定を保存する。
 fn save_polaris_setting_to(key_path: &str, setting: &PolarisSetting) -> Result<(), String> {
     let key = create_key(key_path)?;
-    key.set_value("ArchivePath", &setting.archive_path).map_err(|e| utils::command_err(message!("Config.savePolarisSettingTo.failed"), e))?;
-    key.set_value("CapacityThresholdBytes", &setting.capacity_threshold_bytes).map_err(|e| utils::command_err(message!("Config.savePolarisSettingTo.capacityThresholdWriteFailed"), e))?;
+    key.set_value("ArchivePath", &setting.archive_path).map_err(|e| utils::command_err(crate::messages::config::SAVE_POLARIS_SETTING_TO_FAILED, e))?;
+    key.set_value("CapacityThresholdBytes", &setting.capacity_threshold_bytes).map_err(|e| utils::command_err(crate::messages::config::SAVE_POLARIS_SETTING_TO_CAPACITY_THRESHOLD_WRITE_FAILED, e))?;
     Ok(())
 }
 
@@ -148,7 +148,7 @@ pub fn load_source_log_dir() -> Option<PathBuf> {
 /// registryキーの作成または書き込みに失敗した場合にエラーを返す。
 pub fn save_source_log_path(path: &str) -> Result<(), String> {
     let key = create_key(STELLA_RECORD_KEY)?;
-    key.set_value("SourceLogPath", &path).map_err(|err| utils::command_err(message!("Config.saveSourceLogPath.failed"), err))
+    key.set_value("SourceLogPath", &path).map_err(|err| utils::command_err(crate::messages::config::SAVE_SOURCE_LOG_PATH_FAILED, err))
 }
 
 /// 起動時ログ取り込みの許可状態をregistryから読み込む。
@@ -170,18 +170,18 @@ pub fn load_startup_import_preference() -> StartupImportPreference {
 /// エラーを返す。
 pub fn save_startup_import_preference(enabled: bool) -> Result<(), String> {
     let key = create_key(STELLA_RECORD_KEY)?;
-    key.set_value("StartupImportEnabled", &u32::from(enabled)).map_err(|e| utils::command_err(message!("Config.saveStartupImportPreference.logSettingsFailed"), e))?;
-    key.set_value("StartupImportPreferenceSet", &1u32).map_err(|e| utils::command_err(message!("Config.saveStartupImportPreference.logSettingsCommitFailed"), e))?;
+    key.set_value("StartupImportEnabled", &u32::from(enabled)).map_err(|e| utils::command_err(crate::messages::config::SAVE_STARTUP_IMPORT_PREFERENCE_LOG_SETTINGS_FAILED, e))?;
+    key.set_value("StartupImportPreferenceSet", &1u32).map_err(|e| utils::command_err(crate::messages::config::SAVE_STARTUP_IMPORT_PREFERENCE_LOG_SETTINGS_COMMIT_FAILED, e))?;
     Ok(())
 }
 
 /// 指定されたregistryキーパスに `StellaRecord` 設定を保存する。
 fn save_stellarecord_setting_to(key_path: &str, setting: &StellaRecordSetting) -> Result<(), String> {
     let key = create_key(key_path)?;
-    key.set_value("ArchivePath", &setting.archive_path).map_err(|e| utils::command_err(message!("Config.saveStellarecordSettingTo.failed"), e))?;
-    key.set_value("DbPath", &setting.db_path).map_err(|e| utils::command_err(message!("Config.saveStellarecordSettingTo.databasePathWriteFailed"), e))?;
-    key.set_value("EnableStartup", &u32::from(setting.enable_startup)).map_err(|e| utils::command_err(message!("Config.saveStellarecordSettingTo.startupEnabledWriteFailed"), e))?;
-    key.set_value("StartupPreferenceSet", &u32::from(setting.startup_preference_set)).map_err(|e| utils::command_err(message!("Config.saveStellarecordSettingTo.startupPreferenceWriteFailed"), e))?;
+    key.set_value("ArchivePath", &setting.archive_path).map_err(|e| utils::command_err(crate::messages::config::SAVE_STELLARECORD_SETTING_TO_FAILED, e))?;
+    key.set_value("DbPath", &setting.db_path).map_err(|e| utils::command_err(crate::messages::config::SAVE_STELLARECORD_SETTING_TO_DATABASE_PATH_WRITE_FAILED, e))?;
+    key.set_value("EnableStartup", &u32::from(setting.enable_startup)).map_err(|e| utils::command_err(crate::messages::config::SAVE_STELLARECORD_SETTING_TO_STARTUP_ENABLED_WRITE_FAILED, e))?;
+    key.set_value("StartupPreferenceSet", &u32::from(setting.startup_preference_set)).map_err(|e| utils::command_err(crate::messages::config::SAVE_STELLARECORD_SETTING_TO_STARTUP_PREFERENCE_WRITE_FAILED, e))?;
     Ok(())
 }
 
@@ -193,7 +193,7 @@ fn save_stellarecord_setting_to(key_path: &str, setting: &StellaRecordSetting) -
 pub fn load_registry_catalog() -> RegistryCatalog {
     let setting = load_stellarecord_setting();
     let Some(db_path) = setting.get_effective_db_path() else {
-        utils::log_warn(message!("Config.loadRegistryCatalog.registryDatabasePathReadFailed"));
+        utils::log_warn(crate::messages::config::LOAD_REGISTRY_CATALOG_REGISTRY_DATABASE_PATH_READ_FAILED);
         return RegistryCatalog::default();
     };
     load_catalog_from_db(&db_path)
@@ -211,7 +211,7 @@ fn load_catalog_from_db(db_path: &std::path::Path) -> RegistryCatalog {
     let conn = match Connection::open(db_path) {
         Ok(c) => c,
         Err(err) => {
-            utils::log_warn(&format!(message!("Config.loadCatalogFromDb.registryDatabaseOpenFailed"), err = err));
+            utils::log_warn(&crate::messages::config::load_catalog_from_db_registry_database_open_failed(&err));
             return RegistryCatalog::default();
         }
     };
@@ -225,7 +225,7 @@ fn load_catalog_from_db(db_path: &std::path::Path) -> RegistryCatalog {
     let mut stmt = match conn.prepare("SELECT name, description, path, icon FROM apps ORDER BY name") {
         Ok(s) => s,
         Err(err) => {
-            utils::log_warn(&format!(message!("Config.loadCatalogFromDb.registryPrepareFailed"), err = err));
+            utils::log_warn(&crate::messages::config::load_catalog_from_db_registry_prepare_failed(&err));
             return RegistryCatalog::default();
         }
     };
@@ -240,7 +240,7 @@ fn load_catalog_from_db(db_path: &std::path::Path) -> RegistryCatalog {
     }) {
         Ok(r) => r,
         Err(err) => {
-            utils::log_warn(&format!(message!("Config.loadCatalogFromDb.registryFailed"), err = err));
+            utils::log_warn(&crate::messages::config::load_catalog_from_db_registry_failed(&err));
             return RegistryCatalog::default();
         }
     };

@@ -17,7 +17,7 @@ pub fn install_panic_hook() {
     std::panic::set_hook(Box::new(|info| {
         let location = match info.location() {
             Some(location) => format!("{}:{}", location.file(), location.line()),
-            None => message!("Platform.installPanicHook.failed").to_string(),
+            None => crate::messages::platform::INSTALL_PANIC_HOOK_FAILED.to_string(),
         };
         let payload = info.payload();
         let message = if let Some(text) = payload.downcast_ref::<&str>() {
@@ -25,7 +25,7 @@ pub fn install_panic_hook() {
         } else if let Some(text) = payload.downcast_ref::<String>() {
             text.clone()
         } else {
-            message!("Platform.installPanicHook.readFailed").to_string()
+            crate::messages::platform::INSTALL_PANIC_HOOK_READ_FAILED.to_string()
         };
 
         utils::log_err(&format!("[PANIC] {message} ({location})"));
@@ -56,7 +56,7 @@ pub fn ensure_single_instance() {
         let mutex = match unsafe { CreateMutexW(None, true, PCWSTR(mutex_name.as_ptr())) } {
             Ok(mutex) => mutex,
             Err(err) => {
-                utils::log_warn(&format!(message!("Platform.ensureSingleInstance.failed"), err = err));
+                utils::log_warn(&crate::messages::platform::ensure_single_instance_failed(&err));
                 return;
             }
         };
@@ -87,7 +87,7 @@ pub fn launch_external_process(path: &str) -> Result<(), String> {
     #[cfg(windows)]
     cmd.creation_flags(0x0800_0000);
 
-    cmd.spawn().map_err(|err| utils::command_err(&format!(message!("Platform.launchExternalProcess.failed"), path = path), err))?;
+    cmd.spawn().map_err(|err| utils::command_err(&crate::messages::platform::launch_external_process_failed(&path), err))?;
     Ok(())
 }
 
@@ -160,15 +160,15 @@ pub fn show_file_in_folder(path: &Path) -> Result<(), String> {
     use windows::Win32::UI::Shell::{SHOpenFolderAndSelectItems, SHParseDisplayName};
 
     if !path.is_file() {
-        return Err(message!("Platform.showFileInFolder.fileMissing").to_string());
+        return Err(crate::messages::platform::SHOW_FILE_IN_FOLDER_FILE_MISSING.to_string());
     }
-    let _com = init_com_sta().map_err(|hr| utils::command_err(message!("Platform.showFileInFolder.initializeFailed"), hr))?;
+    let _com = init_com_sta().map_err(|hr| utils::command_err(crate::messages::platform::SHOW_FILE_IN_FOLDER_INITIALIZE_FAILED, hr))?;
 
     let wide = utils::to_wide(path);
     let mut item_id_list = std::ptr::null_mut();
-    unsafe { SHParseDisplayName(PCWSTR(wide.as_ptr()), None, &raw mut item_id_list, 0, None) }.map_err(|err| utils::command_err(message!("Platform.showFileInFolder.resolveFailed"), err))?;
+    unsafe { SHParseDisplayName(PCWSTR(wide.as_ptr()), None, &raw mut item_id_list, 0, None) }.map_err(|err| utils::command_err(crate::messages::platform::SHOW_FILE_IN_FOLDER_RESOLVE_FAILED, err))?;
     // 選択配列を省略すると、絶対 PIDL が示すファイルを親フォルダ内で選択する。
-    let result = unsafe { SHOpenFolderAndSelectItems(item_id_list, None, 0) }.map_err(|err| utils::command_err(message!("Platform.showFileInFolder.openFailed"), err));
+    let result = unsafe { SHOpenFolderAndSelectItems(item_id_list, None, 0) }.map_err(|err| utils::command_err(crate::messages::platform::SHOW_FILE_IN_FOLDER_OPEN_FAILED, err));
     unsafe { CoTaskMemFree(Some(item_id_list.cast())) };
     result
 }
@@ -178,11 +178,11 @@ pub fn show_file_in_folder(path: &Path) -> Result<(), String> {
 /// # Errors
 /// スタートアップのregistryキーを更新できない場合にエラーを返す。
 pub fn set_startup_enabled(value_name: &str, enabled: bool) -> Result<(), String> {
-    let run_key = RegKey::predef(HKEY_CURRENT_USER).create_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run").map_err(|err| utils::command_err(message!("Platform.setStartupEnabled.openFailed"), err))?.0;
+    let run_key = RegKey::predef(HKEY_CURRENT_USER).create_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run").map_err(|err| utils::command_err(crate::messages::platform::SET_STARTUP_ENABLED_OPEN_FAILED, err))?.0;
 
     // 登録時のみ自身の実行ファイルパスを解決する（解除時は不要）。
     let command = if enabled {
-        let executable = std::env::current_exe().map_err(|err| utils::command_err(message!("Platform.setStartupEnabled.filePathReadFailed"), err))?;
+        let executable = std::env::current_exe().map_err(|err| utils::command_err(crate::messages::platform::SET_STARTUP_ENABLED_FILE_PATH_READ_FAILED, err))?;
         Some(format!("\"{}\"", executable.display()))
     } else {
         None
@@ -199,10 +199,10 @@ pub fn set_startup_enabled(value_name: &str, enabled: bool) -> Result<(), String
 /// 正常終了として扱う（冪等な解除）。
 fn apply_startup_value(run_key: &RegKey, value_name: &str, command: Option<&str>) -> Result<(), String> {
     if let Some(command) = command {
-        run_key.set_value(value_name, &command.to_string()).map_err(|err| utils::command_err(message!("Platform.applyStartupValue.registrationFailed"), err))?;
+        run_key.set_value(value_name, &command.to_string()).map_err(|err| utils::command_err(crate::messages::platform::APPLY_STARTUP_VALUE_REGISTRATION_FAILED, err))?;
     } else if let Err(err) = run_key.delete_value(value_name) {
         if err.kind() != std::io::ErrorKind::NotFound {
-            return Err(utils::command_err(message!("Platform.applyStartupValue.failed"), err));
+            return Err(utils::command_err(crate::messages::platform::APPLY_STARTUP_VALUE_FAILED, err));
         }
     }
 
@@ -434,25 +434,25 @@ pub fn pick_exe_file_dialog() -> Result<Option<String>, String> {
     use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, FOS_FILEMUSTEXIST, FOS_PATHMUSTEXIST};
 
     let owner = unsafe { GetActiveWindow() };
-    let _com = init_com_sta().map_err(|hr| format!(message!("Platform.pickExeFileDialog.failed"), hr = hr))?;
+    let _com = init_com_sta().map_err(|hr| crate::messages::platform::pick_exe_file_dialog_failed(&hr))?;
 
-    let dialog: IFileOpenDialog = unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }.map_err(|e| format!(message!("Platform.pickExeFileDialog.fileLogCreateFailed"), e = e))?;
+    let dialog: IFileOpenDialog = unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }.map_err(|e| crate::messages::platform::pick_exe_file_dialog_file_log_create_failed(&e))?;
 
-    let filter_name = HSTRING::from(message!("Platform.pickExeFileDialog.fileText"));
+    let filter_name = HSTRING::from(crate::messages::platform::PICK_EXE_FILE_DIALOG_FILE_TEXT);
     let filter_spec = HSTRING::from("*.exe");
     let filters = [COMDLG_FILTERSPEC { pszName: PCWSTR(filter_name.as_ptr()), pszSpec: PCWSTR(filter_spec.as_ptr()) }];
 
     unsafe {
-        dialog.SetFileTypes(&filters).map_err(|e| format!(message!("Platform.pickExeFileDialog.settingsFailed"), e = e))?;
-        dialog.SetOptions(FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST).map_err(|e| format!(message!("Platform.pickExeFileDialog.dialogOptionsFailed"), e = e))?;
+        dialog.SetFileTypes(&filters).map_err(|e| crate::messages::platform::pick_exe_file_dialog_settings_failed(&e))?;
+        dialog.SetOptions(FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST).map_err(|e| crate::messages::platform::pick_exe_file_dialog_dialog_options_failed(&e))?;
     }
 
-    if !show_file_open_dialog(&dialog, owner, message!("Platform.pickExeFileDialog.showFailed"))? {
+    if !show_file_open_dialog(&dialog, owner, crate::messages::platform::PICK_EXE_FILE_DIALOG_SHOW_FAILED)? {
         return Ok(None);
     }
 
-    let item = unsafe { dialog.GetResult() }.map_err(|e| format!(message!("Platform.pickExeFileDialog.resultReadFailed"), e = e))?;
-    let path = shell_item_to_path(&item, |e| format!(message!("Platform.pickExeFileDialog.filePathReadFailed"), e = e))?;
+    let item = unsafe { dialog.GetResult() }.map_err(|e| crate::messages::platform::pick_exe_file_dialog_result_read_failed(&e))?;
+    let path = shell_item_to_path(&item, |e| crate::messages::platform::pick_exe_file_dialog_file_path_read_failed(&e))?;
     Ok(Some(path))
 }
 
@@ -468,25 +468,25 @@ pub fn pick_log_source_directory_dialog(current: Option<&Path>) -> Result<Option
     use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, IShellItem, SHCreateItemFromParsingName, FOS_FORCEFILESYSTEM, FOS_PATHMUSTEXIST, FOS_PICKFOLDERS};
 
     let owner = unsafe { GetActiveWindow() };
-    let _com = init_com_sta().map_err(|hr| format!(message!("Platform.pickLogSourceDirectoryDialog.initializeFailed"), hr = hr))?;
+    let _com = init_com_sta().map_err(|hr| crate::messages::platform::pick_log_source_directory_dialog_initialize_failed(&hr))?;
 
-    let dialog: IFileOpenDialog = unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }.map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.createFailed"), err))?;
+    let dialog: IFileOpenDialog = unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }.map_err(|err| utils::command_err(crate::messages::platform::PICK_LOG_SOURCE_DIRECTORY_DIALOG_CREATE_FAILED, err))?;
     unsafe {
-        let options = dialog.GetOptions().map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.optionsFailed"), err))?;
-        dialog.SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST).map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.optionsFailed"), err))?;
-        dialog.SetTitle(&HSTRING::from(message!("Platform.pickLogSourceDirectoryDialog.title"))).map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.optionsFailed"), err))?;
+        let options = dialog.GetOptions().map_err(|err| utils::command_err(crate::messages::platform::PICK_LOG_SOURCE_DIRECTORY_DIALOG_OPTIONS_FAILED, err))?;
+        dialog.SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST).map_err(|err| utils::command_err(crate::messages::platform::PICK_LOG_SOURCE_DIRECTORY_DIALOG_OPTIONS_FAILED, err))?;
+        dialog.SetTitle(&HSTRING::from(crate::messages::platform::PICK_LOG_SOURCE_DIRECTORY_DIALOG_TITLE)).map_err(|err| utils::command_err(crate::messages::platform::PICK_LOG_SOURCE_DIRECTORY_DIALOG_OPTIONS_FAILED, err))?;
         if let Some(current) = current.filter(|path| path.is_dir()) {
             let wide = utils::to_wide(current);
-            let folder: IShellItem = SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None).map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.folderFailed"), err))?;
-            dialog.SetFolder(&folder).map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.folderFailed"), err))?;
+            let folder: IShellItem = SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None).map_err(|err| utils::command_err(crate::messages::platform::PICK_LOG_SOURCE_DIRECTORY_DIALOG_FOLDER_FAILED, err))?;
+            dialog.SetFolder(&folder).map_err(|err| utils::command_err(crate::messages::platform::PICK_LOG_SOURCE_DIRECTORY_DIALOG_FOLDER_FAILED, err))?;
         }
     }
     // 所有者を指定し、選択中の前面表示とメイン画面の操作抑止を Windows に委ねる。
-    if !show_file_open_dialog(&dialog, owner, message!("Platform.pickLogSourceDirectoryDialog.showFailed"))? {
+    if !show_file_open_dialog(&dialog, owner, crate::messages::platform::PICK_LOG_SOURCE_DIRECTORY_DIALOG_SHOW_FAILED)? {
         return Ok(None);
     }
-    let item = unsafe { dialog.GetResult() }.map_err(|err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.resultFailed"), err))?;
-    let path = shell_item_to_path(&item, |err| utils::command_err(message!("Platform.pickLogSourceDirectoryDialog.resultFailed"), err))?;
+    let item = unsafe { dialog.GetResult() }.map_err(|err| utils::command_err(crate::messages::platform::PICK_LOG_SOURCE_DIRECTORY_DIALOG_RESULT_FAILED, err))?;
+    let path = shell_item_to_path(&item, |err| utils::command_err(crate::messages::platform::PICK_LOG_SOURCE_DIRECTORY_DIALOG_RESULT_FAILED, err))?;
     Ok(Some(path))
 }
 
@@ -504,32 +504,32 @@ pub fn pick_log_files_dialog() -> Result<Vec<String>, String> {
         use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_PATHMUSTEXIST};
 
         let owner = unsafe { GetActiveWindow() };
-        let _com = init_com_sta().map_err(|hr| format!(message!("Platform.pickLogFilesDialog.failed"), hr = hr))?;
+        let _com = init_com_sta().map_err(|hr| crate::messages::platform::pick_log_files_dialog_failed(&hr))?;
 
-        let dialog: IFileOpenDialog = unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }.map_err(|e| format!(message!("Platform.pickLogFilesDialog.fileLogCreateFailed"), e = e))?;
+        let dialog: IFileOpenDialog = unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }.map_err(|e| crate::messages::platform::pick_log_files_dialog_file_log_create_failed(&e))?;
 
-        let filter_name = HSTRING::from(message!("Platform.pickLogFilesDialog.logTarZstdText"));
+        let filter_name = HSTRING::from(crate::messages::platform::PICK_LOG_FILES_DIALOG_LOG_TAR_ZSTD_TEXT);
         let filter_spec = HSTRING::from("output_log_*.txt;output_log_*.tar.zst");
-        let all_name = HSTRING::from(message!("Platform.pickLogFilesDialog.fileText"));
+        let all_name = HSTRING::from(crate::messages::platform::PICK_LOG_FILES_DIALOG_FILE_TEXT);
         let all_spec = HSTRING::from("*.*");
         let filters = [COMDLG_FILTERSPEC { pszName: PCWSTR(filter_name.as_ptr()), pszSpec: PCWSTR(filter_spec.as_ptr()) }, COMDLG_FILTERSPEC { pszName: PCWSTR(all_name.as_ptr()), pszSpec: PCWSTR(all_spec.as_ptr()) }];
 
         unsafe {
-            dialog.SetFileTypes(&filters).map_err(|e| format!(message!("Platform.pickLogFilesDialog.settingsFailed"), e = e))?;
-            dialog.SetOptions(FOS_ALLOWMULTISELECT | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST).map_err(|e| format!(message!("Platform.pickLogFilesDialog.dialogOptionsFailed"), e = e))?;
+            dialog.SetFileTypes(&filters).map_err(|e| crate::messages::platform::pick_log_files_dialog_settings_failed(&e))?;
+            dialog.SetOptions(FOS_ALLOWMULTISELECT | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST).map_err(|e| crate::messages::platform::pick_log_files_dialog_dialog_options_failed(&e))?;
         }
 
-        if !show_file_open_dialog(&dialog, owner, message!("Platform.pickLogFilesDialog.showFailed"))? {
+        if !show_file_open_dialog(&dialog, owner, crate::messages::platform::PICK_LOG_FILES_DIALOG_SHOW_FAILED)? {
             return Ok(Vec::new());
         }
 
-        let results = unsafe { dialog.GetResults() }.map_err(|e| format!(message!("Platform.pickLogFilesDialog.resultReadFailed"), e = e))?;
-        let count = unsafe { results.GetCount() }.map_err(|e| format!(message!("Platform.pickLogFilesDialog.readFailed"), e = e))?;
+        let results = unsafe { dialog.GetResults() }.map_err(|e| crate::messages::platform::pick_log_files_dialog_result_read_failed(&e))?;
+        let count = unsafe { results.GetCount() }.map_err(|e| crate::messages::platform::pick_log_files_dialog_read_failed(&e))?;
 
         let mut paths = Vec::with_capacity(count as usize);
         for i in 0..count {
-            let item = unsafe { results.GetItemAt(i) }.map_err(|e| format!(message!("Platform.pickLogFilesDialog.selectedItemReadFailed"), e = e))?;
-            let path = shell_item_to_path(&item, |e| format!(message!("Platform.pickLogFilesDialog.filePathReadFailed"), e = e))?;
+            let item = unsafe { results.GetItemAt(i) }.map_err(|e| crate::messages::platform::pick_log_files_dialog_selected_item_read_failed(&e))?;
+            let path = shell_item_to_path(&item, |e| crate::messages::platform::pick_log_files_dialog_file_path_read_failed(&e))?;
             paths.push(path);
         }
 
@@ -538,7 +538,7 @@ pub fn pick_log_files_dialog() -> Result<Vec<String>, String> {
 
     #[cfg(not(windows))]
     {
-        Err(message!("Platform.pickLogFilesDialog.fileLogFailed").to_string())
+        Err(crate::messages::platform::PICK_LOG_FILES_DIALOG_FILE_LOG_FAILED.to_string())
     }
 }
 

@@ -1,4 +1,4 @@
-import { getMsg } from '../../../messages/getMsg';
+import { messages } from '../../../messages/ja';
 import { useState } from 'react';
 import { StellaIcon, stellaIconNames } from '../../../shared/components/Icons';
 import { closeDialog, closeDialogOnBackdrop, useModalDialog } from '../../../shared/hooks/useModalDialog';
@@ -49,22 +49,22 @@ export function PolarisCleanupModal({ logs, sourceLogPath, onClose, onConfirm }:
         <div className={styles.header}>
           <div className={styles.warningIcon}><StellaIcon name={stellaIconNames.alert} /></div>
           <div>
-            <h3 id="polaris-cleanup-title" className={styles.title} tabIndex={-1} autoFocus>{getMsg('PolarisCleanup.title')}</h3>
-            <p id="polaris-cleanup-description" className={styles.subtitle}>{getMsg('PolarisCleanup.description')}<br />
-              <span className={styles.dangerText}>{getMsg('PolarisCleanup.irreversible')}</span>
+            <h3 id="polaris-cleanup-title" className={styles.title} tabIndex={-1} autoFocus>{messages.PolarisCleanup.title}</h3>
+            <p id="polaris-cleanup-description" className={styles.subtitle}>{messages.PolarisCleanup.description}<br />
+              <span className={styles.dangerText}>{messages.PolarisCleanup.irreversible}</span>
             </p>
           </div>
         </div>
 
         <p className={styles.sourcePath} title={sourceLogPath}>{sourceLogPath}</p>
-        <div id="polaris-cleanup-notice" className={styles.notice}>{getMsg('PolarisCleanup.archiveRetained')}</div>
+        <div id="polaris-cleanup-notice" className={styles.notice}>{messages.PolarisCleanup.archiveRetained}</div>
 
         <div className={styles.listHeader}>
           <button type="button" className={styles.toggleAllBtn} onClick={toggleAll}>
-            {isAllSelected ? getMsg('common.clearSelection') : getMsg('common.selectAll')}
+            {isAllSelected ? messages.common.clearSelection : messages.common.selectAll}
           </button>
           <span className={styles.listMeta}>
-            {String(selected.size)} / {String(logs.length)}{getMsg('PolarisCleanup.selectionSuffix')}{formatFileSize(totalSize)}
+            {String(selected.size)} / {String(logs.length)}{messages.PolarisCleanup.selectionSuffix}{formatFileSize(totalSize)}
           </span>
         </div>
 
@@ -86,11 +86,11 @@ export function PolarisCleanupModal({ logs, sourceLogPath, onClose, onConfirm }:
         </div>
 
         <div className={shared.modalActions}>
-          <button type="button" className={shared.btn} onClick={closeDialog}>{getMsg('common.cancel')}</button>
+          <button type="button" className={shared.btn} onClick={closeDialog}>{messages.common.cancel}</button>
           <button type="button" className={`${shared.btn} ${shared.danger} ${shared.wipe}`} disabled={selected.size === 0} onClick={() => {
               onConfirm(Array.from(selected));
             }}>
-            {String(selected.size)}{getMsg('PolarisCleanup.deleteCountSuffix')}</button>
+            {String(selected.size)}{messages.PolarisCleanup.deleteCountSuffix}</button>
         </div>
       </div>
     </dialog>

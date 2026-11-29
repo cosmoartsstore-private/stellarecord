@@ -1,4 +1,4 @@
-import { getMsg } from '../../../messages/getMsg';
+import { messages } from '../../../messages/ja';
 import { useCallback, useRef, useState } from 'react';
 import type { DbTableSummary, TableData } from '../models/types';
 import { emptyTableData } from '../models/types';
@@ -47,7 +47,7 @@ export function useDatabaseState(addToast: AddToast) {
       } catch (error) {
         if (requestGenerationRef.current === requestGeneration) {
           setCurrentTable(committedTableRef.current);
-          addErrorToast(addToast, getMsg('Operations.loadDatabaseTable'), getMsg('DatabaseState.tableLoadFailed'), error);
+          addErrorToast(addToast, messages.Operations.loadDatabaseTable, messages.DatabaseState.tableLoadFailed, error);
         }
       } finally {
         if (requestGenerationRef.current === requestGeneration) {
@@ -120,7 +120,7 @@ export function useDatabaseState(addToast: AddToast) {
         }
       } catch (error) {
         if (requestGenerationRef.current !== requestGeneration) return;
-        addErrorToast(addToast, getMsg('Operations.loadDatabaseCatalog'), getMsg('DatabaseState.catalogLoadFailed'), error);
+        addErrorToast(addToast, messages.Operations.loadDatabaseCatalog, messages.DatabaseState.catalogLoadFailed, error);
         committedTableRef.current = '';
         setDbTables([]);
         setCurrentTable('');

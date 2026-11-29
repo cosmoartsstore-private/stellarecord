@@ -23,7 +23,7 @@ pub fn launch_external_app(app_path: &str) -> Result<(), String> {
 /// 実行ファイルの場所を開けない、または処理タスクが終了できない場合にエラーを返す。
 #[tauri::command]
 pub async fn show_app_in_folder(path: String) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || platform::show_file_in_folder(Path::new(&path))).await.map_err(|err| utils::command_err(message!("Commands.Registry.showAppInFolder.failed"), err))?
+    tauri::async_runtime::spawn_blocking(move || platform::show_file_in_folder(Path::new(&path))).await.map_err(|err| utils::command_err(crate::messages::commands::registry::SHOW_APP_IN_FOLDER_FAILED, err))?
 }
 
 /// ネイティブファイルダイアログで exe ファイルを選択する。
@@ -40,9 +40,9 @@ pub fn pick_exe_file() -> Result<Option<String>, String> {
 pub fn extract_exe_display_name(path: String) -> Result<String, String> {
     let exe_path = Path::new(&path);
     if !exe_path.is_file() {
-        return Err(message!("Commands.Registry.extractExeDisplayName.fileMissing").to_string());
+        return Err(crate::messages::commands::registry::EXTRACT_EXE_DISPLAY_NAME_FILE_MISSING.to_string());
     }
-    platform::read_exe_display_name(exe_path).ok_or_else(|| message!("Commands.Registry.extractExeDisplayName.fileDisplayReadFailed").to_string())
+    platform::read_exe_display_name(exe_path).ok_or_else(|| crate::messages::commands::registry::EXTRACT_EXE_DISPLAY_NAME_FILE_DISPLAY_READ_FAILED.to_string())
 }
 
 /// 任意の exe をランチャーに登録する。
@@ -54,12 +54,12 @@ pub fn extract_exe_display_name(path: String) -> Result<String, String> {
 pub fn register_app(path: String, name: String, description: String) -> Result<(), String> {
     let exe_path = Path::new(&path);
     if !exe_path.is_file() {
-        return Err(message!("Commands.Registry.registerApp.fileMissing").to_string());
+        return Err(crate::messages::commands::registry::REGISTER_APP_FILE_MISSING.to_string());
     }
 
     let name = name.trim().to_string();
     if name.is_empty() {
-        return Err(message!("Commands.Registry.registerApp.text").to_string());
+        return Err(crate::messages::commands::registry::REGISTER_APP_TEXT.to_string());
     }
 
     let icon_png = platform::extract_exe_icon_png(exe_path);
@@ -77,10 +77,10 @@ fn insert_app_record(conn: &rusqlite::Connection, name: &str, description: &str,
     conn.execute("INSERT INTO apps (name, description, path, icon) VALUES (?1, ?2, ?3, ?4)", params![name, description, path, icon]).map_err(|e| {
         if let rusqlite::Error::SqliteFailure(err, _) = &e {
             if err.extended_code == rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE {
-                return message!("Commands.Registry.insertAppRecord.pathRegistrationText").to_string();
+                return crate::messages::commands::registry::INSERT_APP_RECORD_PATH_REGISTRATION_TEXT.to_string();
             }
         }
-        utils::command_err(message!("Commands.Registry.insertAppRecord.registrationFailed"), e)
+        utils::command_err(crate::messages::commands::registry::INSERT_APP_RECORD_REGISTRATION_FAILED, e)
     })?;
 
     Ok(())
@@ -99,10 +99,10 @@ pub fn unregister_app(path: String) -> Result<(), String> {
 ///
 /// 接続を引数で受け取ることで、削除と「該当なし」時のエラー分岐をインメモリ DB で検証できる。
 fn delete_app_record(conn: &rusqlite::Connection, path: &str) -> Result<(), String> {
-    let affected = conn.execute("DELETE FROM apps WHERE path = ?1", params![path]).map_err(|e| utils::command_err(message!("Commands.Registry.deleteAppRecord.registrationFailed"), e))?;
+    let affected = conn.execute("DELETE FROM apps WHERE path = ?1", params![path]).map_err(|e| utils::command_err(crate::messages::commands::registry::DELETE_APP_RECORD_REGISTRATION_FAILED, e))?;
 
     if affected == 0 {
-        return Err(message!("Commands.Registry.deleteAppRecord.missing").to_string());
+        return Err(crate::messages::commands::registry::DELETE_APP_RECORD_MISSING.to_string());
     }
 
     Ok(())

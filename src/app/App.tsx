@@ -1,5 +1,5 @@
 import { appDisplayName } from '../shared/constants';
-import { getMsg } from '../messages/getMsg';
+import { messages } from '../messages/ja';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import '../App.css';
 import '../App.light.css';
@@ -40,7 +40,9 @@ type SectionId = 'registry' | 'analyze' | 'database';
 function App() {
   const [themeMode, setThemeMode] = useState<ThemeMode>(readInitialTheme);
   const nextThemeMode = themeModes[(themeModes.indexOf(themeMode) + 1) % themeModes.length];
-  const themeSwitchLabel = getMsg('App.switchTheme', { theme: getMsg(`SettingsControls.${nextThemeMode}Theme`) });
+  const themeSwitchLabel = messages.App.switchTheme({
+    theme: nextThemeMode === 'dark' ? messages.SettingsControls.darkTheme : messages.SettingsControls.lightTheme,
+  });
   const [activeSection, setActiveSection] = useState<SectionId>('registry');
   const [launcherViewMode, setLauncherViewMode] = useState<LauncherViewMode>('list');
 
@@ -77,9 +79,9 @@ function App() {
   const handleLaunch = async (app: AppCard) => {
     try {
       await launchExternalApp(app.path);
-      addToast(getMsg('App.applicationStarted', { name: app.name }));
+      addToast(messages.App.applicationStarted({ name: app.name }));
     } catch (error) {
-      addErrorToast(addToast, getMsg('Operations.launchApplication'), getMsg('App.applicationStartFailed', { name: app.name }), error);
+      addErrorToast(addToast, messages.Operations.launchApplication, messages.App.applicationStartFailed({ name: app.name }), error);
     }
   };
 
@@ -88,7 +90,7 @@ function App() {
     try {
       await showAppInFolder(app.path);
     } catch (error) {
-      addErrorToast(addToast, getMsg('Operations.openApplicationFolder'), getMsg('App.folderOpenFailed'), error);
+      addErrorToast(addToast, messages.Operations.openApplicationFolder, messages.App.folderOpenFailed, error);
     }
   };
 
@@ -98,11 +100,11 @@ function App() {
     setIsRegistering(true);
     try {
       await registerApp(path, name, description);
-      addToast(getMsg('App.applicationRegistered', { name: name }));
+      addToast(messages.App.applicationRegistered({ name: name }));
       setIsRegisterModalOpen(false);
       await refreshRegistry();
     } catch (error) {
-      addErrorToast(addToast, getMsg('Operations.registerApplication'), getMsg('App.applicationRegistrationFailed', { name: name }), error);
+      addErrorToast(addToast, messages.Operations.registerApplication, messages.App.applicationRegistrationFailed({ name: name }), error);
     } finally {
       setIsRegistering(false);
     }
@@ -115,10 +117,10 @@ function App() {
     try {
       await unregisterApp(app.path);
       setAppToUnregister(null);
-      addToast(getMsg('App.applicationUnregistered', { name: app.name }));
+      addToast(messages.App.applicationUnregistered({ name: app.name }));
       await refreshRegistry();
     } catch (error) {
-      addErrorToast(addToast, getMsg('Operations.unregisterApplication'), getMsg('App.applicationUnregistrationFailed', { name: app.name }), error);
+      addErrorToast(addToast, messages.Operations.unregisterApplication, messages.App.applicationUnregistrationFailed({ name: app.name }), error);
     } finally {
       setIsUnregistering(false);
     }
@@ -129,9 +131,9 @@ function App() {
     try {
       const shouldEnable = !isStartupEnabledDraft;
       await toggleStartup();
-      addToast(shouldEnable ? getMsg('App.startupEnabled') : getMsg('App.startupDisabled'));
+      addToast(shouldEnable ? messages.App.startupEnabled : messages.App.startupDisabled);
     } catch (error) {
-      addErrorToast(addToast, getMsg('Operations.saveStartupSetting'), getMsg('App.settingsSaveFailed'), error);
+      addErrorToast(addToast, messages.Operations.saveStartupSetting, messages.App.settingsSaveFailed, error);
     }
   };
 
@@ -139,10 +141,10 @@ function App() {
   const handleSaveArchiveLimit = async () => {
     try {
       await saveArchiveLimit();
-      addToast(getMsg('App.settingsSaved'));
+      addToast(messages.App.settingsSaved);
       void pollStorage();
     } catch (error) {
-      addErrorToast(addToast, getMsg('Operations.saveArchiveCapacity'), getMsg('App.settingsSaveFailed'), error);
+      addErrorToast(addToast, messages.Operations.saveArchiveCapacity, messages.App.settingsSaveFailed, error);
     }
   };
 
@@ -151,7 +153,7 @@ function App() {
     try {
       await runStartupImport();
     } catch (error) {
-      addErrorToast(addToast, getMsg('Operations.startStartupImport'), getMsg('App.startupImportFailed'), error);
+      addErrorToast(addToast, messages.Operations.startStartupImport, messages.App.startupImportFailed, error);
     }
   }, [addToast, runStartupImport]);
 
@@ -161,7 +163,7 @@ function App() {
       await saveStartupImportPreference(enabled);
       return true;
     } catch (error) {
-      addErrorToast(addToast, getMsg('Operations.saveStartupImportSetting'), getMsg('App.startupImportSettingSaveFailed'), error);
+      addErrorToast(addToast, messages.Operations.saveStartupImportSetting, messages.App.startupImportSettingSaveFailed, error);
       return false;
     }
   };
@@ -183,16 +185,16 @@ function App() {
       return;
     }
     const isSaved = await persistStartupImportPreference(false);
-    if (isSaved) addToast(getMsg('App.startupImportDisabled'));
+    if (isSaved) addToast(messages.App.startupImportDisabled);
   };
 
   /** 読込元を選択して保存する。反映は次回の取り込み開始時から行う。 */
   const handleChangeSourceLogDirectory = async () => {
     try {
       const path = await changeSourceLogDirectory();
-      if (path !== null) addToast(getMsg('App.sourceLogDirectoryChanged'));
+      if (path !== null) addToast(messages.App.sourceLogDirectoryChanged);
     } catch (error) {
-      addErrorToast(addToast, getMsg('Operations.changeSourceLogDirectory'), getMsg('App.sourceLogDirectoryChangeFailed'), error);
+      addErrorToast(addToast, messages.Operations.changeSourceLogDirectory, messages.App.sourceLogDirectoryChangeFailed, error);
     }
   };
 
@@ -228,10 +230,10 @@ function App() {
   useEffect(() => {
     if (!startupImportSettingsError || startupImportSettingsErrorShownRef.current) return;
     startupImportSettingsErrorShownRef.current = true;
-    addErrorToast(addToast, getMsg('Operations.loadDataLocations'), getMsg('App.dataLocationsLoadFailed'), startupImportSettingsError);
+    addErrorToast(addToast, messages.Operations.loadDataLocations, messages.App.dataLocationsLoadFailed, startupImportSettingsError);
   }, [addToast, startupImportSettingsError]);
 
-  const navItems: { section: SectionId; label: string }[] = [{ section: 'registry', label: getMsg('common.launcher') }, { section: 'analyze', label: getMsg('common.analyze') }, { section: 'database', label: getMsg('common.database') }];
+  const navItems: { section: SectionId; label: string }[] = [{ section: 'registry', label: messages.common.launcher }, { section: 'analyze', label: messages.common.analyze }, { section: 'database', label: messages.common.database }];
 
   const navIcons = { registry: stellaIconNames.rocket, analyze: stellaIconNames.chartBar, database: stellaIconNames.tableGrid } as const;
 
@@ -281,7 +283,7 @@ function App() {
 
   return (
     <div className={`stella-record-root ${styles.mainWrapper} ${styles.root} ${themeMode}-theme`}>
-      <nav className={styles.topNavigation} aria-label={getMsg('App.mainNavigation')}>
+      <nav className={styles.topNavigation} aria-label={messages.App.mainNavigation}>
         <div className={styles.navBrand}>
           <img src={themeMode === 'light' ? logoLightSrc : logoDarkSrc} alt={appDisplayName} className={themeMode === 'dark' ? styles.navLogoDark : styles.navLogoLight} />
         </div>
@@ -299,7 +301,7 @@ function App() {
 
         <div className={styles.navActions}>
           <button type="button" className={styles.navSettingsButton} onClick={() => { handleThemeChange(nextThemeMode); }} aria-label={themeSwitchLabel} title={themeSwitchLabel}><StellaIcon name={themeMode === 'light' ? stellaIconNames.sun : stellaIconNames.moon} aria-hidden="true" /></button>
-          <button type="button" className={styles.navSettingsButton} onClick={() => { setIsSettingsModalOpen(true); }} aria-label={getMsg('common.settings')} title={getMsg('common.settings')}><StellaIcon name={stellaIconNames.settings} aria-hidden="true" /></button>
+          <button type="button" className={styles.navSettingsButton} onClick={() => { setIsSettingsModalOpen(true); }} aria-label={messages.common.settings} title={messages.common.settings}><StellaIcon name={stellaIconNames.settings} aria-hidden="true" /></button>
         </div>
       </nav>
 

@@ -54,12 +54,12 @@ fn emit_analyze_progress(app: &AppHandle, status: String, progress: String, is_r
 /// 設定が未定義でアーカイブ操作を続行できない場合にエラーを返す。
 fn get_archive_store_dir() -> Result<PathBuf, String> {
     let setting = config::load_stellarecord_setting();
-    setting.get_effective_archive_dir().ok_or_else(|| message!("Commands.getArchiveStoreDir.directoryMissing").to_string())
+    setting.get_effective_archive_dir().ok_or_else(|| crate::messages::commands::GET_ARCHIVE_STORE_DIR_DIRECTORY_MISSING.to_string())
 }
 
 /// 選択された読込元を解決する。未設定時は Polaris のログ保存先を使用する。
 fn get_source_log_dir() -> Result<PathBuf, String> {
-    config::load_source_log_dir().ok_or_else(|| message!("Commands.getSourceLogDir.registryMissing").to_string())
+    config::load_source_log_dir().ok_or_else(|| crate::messages::commands::GET_SOURCE_LOG_DIR_REGISTRY_MISSING.to_string())
 }
 
 /// `StellaRecord` の実効メインデータベースパスを解決する。
@@ -68,7 +68,7 @@ fn get_source_log_dir() -> Result<PathBuf, String> {
 /// あるため、必要に応じて作成する。
 fn get_db_path() -> Result<PathBuf, String> {
     let setting = config::load_stellarecord_setting();
-    let path = setting.get_effective_db_path().ok_or_else(|| message!("Commands.getDbPath.databasePathMissing").to_string())?;
+    let path = setting.get_effective_db_path().ok_or_else(|| crate::messages::commands::GET_DB_PATH_DATABASE_PATH_MISSING.to_string())?;
     ensure_parent_dir(&path)?;
     Ok(path)
 }
@@ -79,7 +79,7 @@ fn get_db_path() -> Result<PathBuf, String> {
 fn open_initialized_main_db() -> Result<Connection, String> {
     let db_path = get_db_path()?;
     let conn = Connection::open(&db_path).map_err(|err| utils::command_open_err(&db_path, err))?;
-    analyze::init_main_db(&conn).map_err(|err| utils::command_err(message!("Commands.openInitializedMainDb.databaseFailed"), err))?;
+    analyze::init_main_db(&conn).map_err(|err| utils::command_err(crate::messages::commands::OPEN_INITIALIZED_MAIN_DB_DATABASE_FAILED, err))?;
     Ok(conn)
 }
 
@@ -90,7 +90,7 @@ fn open_initialized_main_db() -> Result<Connection, String> {
 fn ensure_parent_dir(path: &std::path::Path) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         if !parent.exists() {
-            fs::create_dir_all(parent).map_err(|err| format!(message!("Commands.ensureParentDir.databaseDirectoryCreateFailed"), parent.display(), err = err))?;
+            fs::create_dir_all(parent).map_err(|err| crate::messages::commands::ensure_parent_dir_database_directory_create_failed(&parent.display(), &err))?;
         }
     }
     Ok(())

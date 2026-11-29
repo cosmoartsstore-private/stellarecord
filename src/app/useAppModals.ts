@@ -1,4 +1,4 @@
-import { getMsg } from '../messages/getMsg';
+import { messages } from '../messages/ja';
 import { useRef, useState } from 'react';
 import { getDeletableSourceLogs, deleteSourceLogs } from '../features/analyze/services/analyzeService';
 import type { SourceLogCandidates } from '../features/analyze/models/types';
@@ -47,12 +47,12 @@ export function useAppModals(options: UseAppModalsOptions) {
     try {
       const files = await openEnhancedSync();
       if (files.length === 0) {
-        addToast(getMsg('AppModals.importableArchiveMissing'));
+        addToast(messages.AppModals.importableArchiveMissing);
         return;
       }
       setIsArchiveSelectorVisible(true);
     } catch (error) {
-      addErrorToast(addToast, getMsg('Operations.loadArchiveList'), getMsg('AppModals.archiveListLoadFailed'), error);
+      addErrorToast(addToast, messages.Operations.loadArchiveList, messages.AppModals.archiveListLoadFailed, error);
     } finally {
       isOpeningModalRef.current = false;
     }
@@ -68,7 +68,7 @@ export function useAppModals(options: UseAppModalsOptions) {
       await executeEnhancedSync(targets);
     } catch (error) {
       setAnalyzeRunning(false);
-      addErrorToast(addToast, getMsg('Operations.importSelectedArchives'), getMsg('AppModals.importStartFailed'), error);
+      addErrorToast(addToast, messages.Operations.importSelectedArchives, messages.AppModals.importStartFailed, error);
     }
   };
 
@@ -84,13 +84,13 @@ export function useAppModals(options: UseAppModalsOptions) {
       const firstFile = files.at(0);
       if (!firstFile) return;
       openSelectedLogViewer(firstFile.name).catch((error: unknown) => {
-        addErrorToast(addToast, getMsg('Operations.openLatestArchive'), getMsg('AppModals.logReadStartFailed'), error);
+        addErrorToast(addToast, messages.Operations.openLatestArchive, messages.AppModals.logReadStartFailed, error);
       });
     } catch (error) {
       if (actionGen !== viewerActionGenRef.current) return;
       // 管理ストアを読めなくても、外部ログを選択する操作は利用できるようにする。
       setIsLogViewerModalVisible(true);
-      addErrorToast(addToast, getMsg('Operations.loadLogViewerList'), getMsg('AppModals.logViewerOpenFailed'), error);
+      addErrorToast(addToast, messages.Operations.loadLogViewerList, messages.AppModals.logViewerOpenFailed, error);
     } finally {
       isOpeningModalRef.current = false;
     }
@@ -100,7 +100,7 @@ export function useAppModals(options: UseAppModalsOptions) {
   const handleViewerNavigateToFile = (fileKey: string) => {
     viewerActionGenRef.current += 1;
     openSelectedLogViewer(fileKey).catch((error: unknown) => {
-      addErrorToast(addToast, getMsg('Operations.switchLogViewerFile'), getMsg('AppModals.logReadStartFailed'), error);
+      addErrorToast(addToast, messages.Operations.switchLogViewerFile, messages.AppModals.logReadStartFailed, error);
     });
   };
 
@@ -115,11 +115,11 @@ export function useAppModals(options: UseAppModalsOptions) {
       const newFiles = files.filter((f) => !previousFiles.includes(f));
       const target = newFiles.length > 0 ? newFiles[0] : files[0];
       openSelectedLogViewer(target).catch((error: unknown) => {
-        addErrorToast(addToast, getMsg('Operations.openExternalLog'), getMsg('AppModals.logReadStartFailed'), error);
+        addErrorToast(addToast, messages.Operations.openExternalLog, messages.AppModals.logReadStartFailed, error);
       });
     } catch (error) {
       if (actionGen !== viewerActionGenRef.current) return;
-      addErrorToast(addToast, getMsg('Operations.selectExternalLog'), getMsg('AppModals.externalLogOpenFailed'), error);
+      addErrorToast(addToast, messages.Operations.selectExternalLog, messages.AppModals.externalLogOpenFailed, error);
     }
   };
 
@@ -132,11 +132,11 @@ export function useAppModals(options: UseAppModalsOptions) {
       const firstFile = files.at(0);
       if (!firstFile) return;
       openSelectedLogViewer(firstFile.name).catch((error: unknown) => {
-        addErrorToast(addToast, getMsg('Operations.openDefaultArchive'), getMsg('AppModals.logReadStartFailed'), error);
+        addErrorToast(addToast, messages.Operations.openDefaultArchive, messages.AppModals.logReadStartFailed, error);
       });
     } catch (error) {
       if (actionGen !== viewerActionGenRef.current) return;
-      addErrorToast(addToast, getMsg('Operations.switchDefaultArchiveFolder'), getMsg('AppModals.defaultFolderSwitchFailed'), error);
+      addErrorToast(addToast, messages.Operations.switchDefaultArchiveFolder, messages.AppModals.defaultFolderSwitchFailed, error);
     }
   };
 
@@ -147,13 +147,13 @@ export function useAppModals(options: UseAppModalsOptions) {
     try {
       const candidates = await getDeletableSourceLogs();
       if (candidates.logs.length === 0) {
-        addToast(getMsg('AppModals.deletableSourceLogMissing'));
+        addToast(messages.AppModals.deletableSourceLogMissing);
         return;
       }
       setCleanupCandidates(candidates);
       setIsCleanupModalOpen(true);
     } catch (error) {
-      addErrorToast(addToast, getMsg('Operations.loadSourceLogCandidates'), getMsg('AppModals.sourceLogListLoadFailed'), error);
+      addErrorToast(addToast, messages.Operations.loadSourceLogCandidates, messages.AppModals.sourceLogListLoadFailed, error);
     } finally {
       isOpeningModalRef.current = false;
     }
@@ -165,9 +165,9 @@ export function useAppModals(options: UseAppModalsOptions) {
     setIsCleanupModalOpen(false);
     try {
       const count = await deleteSourceLogs(cleanupCandidates.source_log_path, fileNames);
-      addToast(getMsg('AppModals.sourceLogsDeleted', { count: String(count) }));
+      addToast(messages.AppModals.sourceLogsDeleted({ count: String(count) }));
     } catch (error) {
-      addErrorToast(addToast, getMsg('PolarisCleanup.title'), getMsg('AppModals.sourceLogsDeleteFailed'), error);
+      addErrorToast(addToast, messages.PolarisCleanup.title, messages.AppModals.sourceLogsDeleteFailed, error);
     }
   };
 

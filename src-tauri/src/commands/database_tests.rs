@@ -271,7 +271,7 @@ mod tests {
         assert!(!visible.contains(&"imported_logs".to_string()));
         assert!(visible.contains(&"apps".to_string()));
 
-        let unregistered_desc = message!("Commands.Database.fetchTableData.columnRegistrationText");
+        let unregistered_desc = crate::messages::commands::database::FETCH_TABLE_DATA_COLUMN_REGISTRATION_TEXT;
         for table_name in &visible {
             let initial_result = fetch_table_data(&conn, table_name, "Main DB", None, None, None);
             assert!(initial_result.is_ok(), "{table_name} の初期取得に失敗: {:?}", initial_result.err());

@@ -230,9 +230,9 @@ Rust native browser/startup検証は`node src/test/native-ipc/build-probe.ts`を
 
 ## Message Resources and Constants
 
-Frontendの`src/messages/messages.ja.properties`は`getMsg`から参照し、変数を`{name}`、波括弧そのものを`{{` / `}}`で記述する。Rustの`src-tauri/messages/messages.ja.properties`は`build/messages.rs`がliteral macroへ変換し、`format!`の書式と引数をcompilerが検査する。双方ともUTF-8で保存し、改行は`\n`で表す。resource読込み前の診断、運用log、SQL・IPC・保存keyは画面文言と区別する。
+Frontendの`src/messages/ja.ts`は`messages`オブジェクトとして静的な文言を文字列定数、変数埋め込みを含む文言を名前付きオブジェクト引数の関数で定義し、TypeScriptの型検査でキーと引数の不整合をビルド前に検出する。Rustの`src-tauri/src/messages.rs`は`pub(crate) mod messages`として静的文言を`&str`定数、書式展開を含む文言を`&dyn Display`引数の関数で定義し、書式・引数・未使用定義をコンパイラが検査する。運用log用の診断、SQL・IPC・保存keyは画面文言と区別する。
 
-共有の識別子・容量・単位・設定keyはFrontendの`src/shared/constants.ts`とRustの`src-tauri/src/constants.rs`を参照する。表示側と保存側に同じ契約がある場合は双方を照合する。文言変更時は呼出元のplaceholder引数と関連testを確認し、Frontend build/testとRust testを実行する。
+共有の識別子・容量・単位・設定keyはFrontendの`src/shared/constants.ts`とRustの`src-tauri/src/constants.rs`を参照する。表示側と保存側に同じ契約がある場合は双方を照合する。文言変更時は呼出元の引数と関連testを確認し、Frontend build/testとRust testを実行する。
 
 ## Build and Packaging Contract
 

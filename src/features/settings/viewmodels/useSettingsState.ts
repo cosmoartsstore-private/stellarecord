@@ -1,4 +1,4 @@
-import { getMsg } from '../../../messages/getMsg';
+import { messages } from '../../../messages/ja';
 import { archiveCapacity } from '../../../shared/constants';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ManagementSettings } from '../models/types';
@@ -110,7 +110,7 @@ export function useSettingsState() {
   const saveArchiveLimit = useCallback(async () => {
     const parsed = parseArchiveLimit(archiveLimitDraft);
     if (parsed === null) {
-      throw new UserFacingError(getMsg('SettingsState.invalidArchiveLimit'));
+      throw new UserFacingError(messages.SettingsState.invalidArchiveLimit);
     }
     const canUseStartupDraft = isDraftSynchronizedRef.current;
     const draftGeneration = archiveDraftEditGenerationRef.current;

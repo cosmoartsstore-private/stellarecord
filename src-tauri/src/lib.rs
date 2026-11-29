@@ -11,7 +11,7 @@
 //!   registry、プロセス起動）。
 //! - **utils** -- ログ出力、エラー整形、registry参照、イベント送信ヘルパー。
 
-include!(concat!(env!("OUT_DIR"), "/messages.rs"));
+pub(crate) mod messages;
 
 pub mod analyze;
 pub mod commands;
@@ -82,7 +82,7 @@ pub fn run() {
         })
         .run(tauri::generate_context!());
     if let Err(err) = app {
-        let msg = format!(message!("Backend.run.failed"), err = err);
+        let msg = messages::backend::run_failed(&err);
         utils::log_err(&msg);
         show_error_dialog(&msg);
         #[allow(clippy::exit)]

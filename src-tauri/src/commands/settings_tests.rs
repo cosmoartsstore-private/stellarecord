@@ -37,9 +37,9 @@ mod tests {
 
     #[test]
     fn mb_to_bytes_rejects_out_of_range_values() {
-        assert_eq!(archive_limit_mb_to_bytes(0), Err(message!("Commands.Settings.archiveLimitMbToBytes.text").to_string()));
-        assert_eq!(archive_limit_mb_to_bytes(10_485_761), Err(message!("Commands.Settings.archiveLimitMbToBytes.text").to_string()));
-        assert_eq!(archive_limit_mb_to_bytes(u64::MAX), Err(message!("Commands.Settings.archiveLimitMbToBytes.text").to_string()));
+        assert_eq!(archive_limit_mb_to_bytes(0), Err(crate::messages::commands::settings::ARCHIVE_LIMIT_MB_TO_BYTES_TEXT.to_string()));
+        assert_eq!(archive_limit_mb_to_bytes(10_485_761), Err(crate::messages::commands::settings::ARCHIVE_LIMIT_MB_TO_BYTES_TEXT.to_string()));
+        assert_eq!(archive_limit_mb_to_bytes(u64::MAX), Err(crate::messages::commands::settings::ARCHIVE_LIMIT_MB_TO_BYTES_TEXT.to_string()));
     }
 
     #[test]

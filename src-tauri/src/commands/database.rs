@@ -32,209 +32,209 @@ struct TableComment {
 }
 
 const SESSIONS_COLUMNS: &[ColumnComment] = &[
-    ColumnComment { name: "id", label: message!("Database.columns.sessions.id.label"), description: message!("Database.columns.sessions.id.description") },
-    ColumnComment { name: "log_name", label: message!("Database.columns.sessions.logName.label"), description: message!("Database.columns.sessions.logName.description") },
-    ColumnComment { name: "account_id", label: message!("Database.columns.sessions.accountId.label"), description: message!("Database.columns.sessions.accountId.description") },
-    ColumnComment { name: "account_name", label: message!("Database.columns.sessions.accountName.label"), description: message!("Database.columns.sessions.accountName.description") },
-    ColumnComment { name: "start_time", label: message!("Database.columns.sessions.startTime.label"), description: message!("Database.columns.sessions.startTime.description") },
-    ColumnComment { name: "end_time", label: message!("Database.columns.sessions.endTime.label"), description: message!("Database.columns.sessions.endTime.description") },
+    ColumnComment { name: "id", label: crate::messages::database::columns::SESSIONS_ID_LABEL, description: crate::messages::database::columns::SESSIONS_ID_DESCRIPTION },
+    ColumnComment { name: "log_name", label: crate::messages::database::columns::SESSIONS_LOG_NAME_LABEL, description: crate::messages::database::columns::SESSIONS_LOG_NAME_DESCRIPTION },
+    ColumnComment { name: "account_id", label: crate::messages::database::columns::SESSIONS_ACCOUNT_ID_LABEL, description: crate::messages::database::columns::SESSIONS_ACCOUNT_ID_DESCRIPTION },
+    ColumnComment { name: "account_name", label: crate::messages::database::columns::SESSIONS_ACCOUNT_NAME_LABEL, description: crate::messages::database::columns::SESSIONS_ACCOUNT_NAME_DESCRIPTION },
+    ColumnComment { name: "start_time", label: crate::messages::database::columns::SESSIONS_START_TIME_LABEL, description: crate::messages::database::columns::SESSIONS_START_TIME_DESCRIPTION },
+    ColumnComment { name: "end_time", label: crate::messages::database::columns::SESSIONS_END_TIME_LABEL, description: crate::messages::database::columns::SESSIONS_END_TIME_DESCRIPTION },
 ];
 
 const VISITS_COLUMNS: &[ColumnComment] = &[
-    ColumnComment { name: "id", label: message!("Database.columns.visits.id.label"), description: message!("Database.columns.visits.id.description") },
-    ColumnComment { name: "session_id", label: message!("Database.columns.visits.sessionId.label"), description: message!("Database.columns.visits.sessionId.description") },
-    ColumnComment { name: "world_name", label: message!("Database.columns.visits.worldName.label"), description: message!("Database.columns.visits.worldName.description") },
-    ColumnComment { name: "instance_id", label: message!("Database.columns.visits.instanceId.label"), description: message!("Database.columns.visits.instanceId.description") },
-    ColumnComment { name: "instance_type", label: message!("Database.columns.visits.instanceType.label"), description: message!("Database.columns.visits.instanceType.description") },
-    ColumnComment { name: "region", label: message!("Database.columns.visits.region.label"), description: message!("Database.columns.visits.region.description") },
-    ColumnComment { name: "join_time", label: message!("Database.columns.visits.joinTime.label"), description: message!("Database.columns.visits.joinTime.description") },
-    ColumnComment { name: "leave_time", label: message!("Database.columns.visits.leaveTime.label"), description: message!("Database.columns.visits.leaveTime.description") },
+    ColumnComment { name: "id", label: crate::messages::database::columns::VISITS_ID_LABEL, description: crate::messages::database::columns::VISITS_ID_DESCRIPTION },
+    ColumnComment { name: "session_id", label: crate::messages::database::columns::VISITS_SESSION_ID_LABEL, description: crate::messages::database::columns::VISITS_SESSION_ID_DESCRIPTION },
+    ColumnComment { name: "world_name", label: crate::messages::database::columns::VISITS_WORLD_NAME_LABEL, description: crate::messages::database::columns::VISITS_WORLD_NAME_DESCRIPTION },
+    ColumnComment { name: "instance_id", label: crate::messages::database::columns::VISITS_INSTANCE_ID_LABEL, description: crate::messages::database::columns::VISITS_INSTANCE_ID_DESCRIPTION },
+    ColumnComment { name: "instance_type", label: crate::messages::database::columns::VISITS_INSTANCE_TYPE_LABEL, description: crate::messages::database::columns::VISITS_INSTANCE_TYPE_DESCRIPTION },
+    ColumnComment { name: "region", label: crate::messages::database::columns::VISITS_REGION_LABEL, description: crate::messages::database::columns::VISITS_REGION_DESCRIPTION },
+    ColumnComment { name: "join_time", label: crate::messages::database::columns::VISITS_JOIN_TIME_LABEL, description: crate::messages::database::columns::VISITS_JOIN_TIME_DESCRIPTION },
+    ColumnComment { name: "leave_time", label: crate::messages::database::columns::VISITS_LEAVE_TIME_LABEL, description: crate::messages::database::columns::VISITS_LEAVE_TIME_DESCRIPTION },
 ];
 
 const FIND_USERS_COLUMNS: &[ColumnComment] = &[
-    ColumnComment { name: "vrchat_id", label: message!("Database.columns.findUsers.vrchatId.label"), description: message!("Database.columns.findUsers.vrchatId.description") },
-    ColumnComment { name: "account_name", label: message!("Database.columns.findUsers.accountName.label"), description: message!("Database.columns.findUsers.accountName.description") },
+    ColumnComment { name: "vrchat_id", label: crate::messages::database::columns::FIND_USERS_VRCHAT_ID_LABEL, description: crate::messages::database::columns::FIND_USERS_VRCHAT_ID_DESCRIPTION },
+    ColumnComment { name: "account_name", label: crate::messages::database::columns::FIND_USERS_ACCOUNT_NAME_LABEL, description: crate::messages::database::columns::FIND_USERS_ACCOUNT_NAME_DESCRIPTION },
 ];
 
 const WITH_USERS_COLUMNS: &[ColumnComment] = &[
-    ColumnComment { name: "id", label: message!("Database.columns.withUsers.id.label"), description: message!("Database.columns.withUsers.id.description") },
-    ColumnComment { name: "visit_id", label: message!("Database.columns.withUsers.visitId.label"), description: message!("Database.columns.withUsers.visitId.description") },
-    ColumnComment { name: "vrchat_id", label: message!("Database.columns.withUsers.vrchatId.label"), description: message!("Database.columns.withUsers.vrchatId.description") },
-    ColumnComment { name: "is_self", label: message!("Database.columns.withUsers.isSelf.label"), description: message!("Database.columns.withUsers.isSelf.description") },
-    ColumnComment { name: "friend_status", label: message!("Database.columns.withUsers.friendStatus.label"), description: message!("Database.columns.withUsers.friendStatus.description") },
-    ColumnComment { name: "join_time", label: message!("Database.columns.withUsers.joinTime.label"), description: message!("Database.columns.withUsers.joinTime.description") },
-    ColumnComment { name: "leave_time", label: message!("Database.columns.withUsers.leaveTime.label"), description: message!("Database.columns.withUsers.leaveTime.description") },
+    ColumnComment { name: "id", label: crate::messages::database::columns::WITH_USERS_ID_LABEL, description: crate::messages::database::columns::WITH_USERS_ID_DESCRIPTION },
+    ColumnComment { name: "visit_id", label: crate::messages::database::columns::WITH_USERS_VISIT_ID_LABEL, description: crate::messages::database::columns::WITH_USERS_VISIT_ID_DESCRIPTION },
+    ColumnComment { name: "vrchat_id", label: crate::messages::database::columns::WITH_USERS_VRCHAT_ID_LABEL, description: crate::messages::database::columns::WITH_USERS_VRCHAT_ID_DESCRIPTION },
+    ColumnComment { name: "is_self", label: crate::messages::database::columns::WITH_USERS_IS_SELF_LABEL, description: crate::messages::database::columns::WITH_USERS_IS_SELF_DESCRIPTION },
+    ColumnComment { name: "friend_status", label: crate::messages::database::columns::WITH_USERS_FRIEND_STATUS_LABEL, description: crate::messages::database::columns::WITH_USERS_FRIEND_STATUS_DESCRIPTION },
+    ColumnComment { name: "join_time", label: crate::messages::database::columns::WITH_USERS_JOIN_TIME_LABEL, description: crate::messages::database::columns::WITH_USERS_JOIN_TIME_DESCRIPTION },
+    ColumnComment { name: "leave_time", label: crate::messages::database::columns::WITH_USERS_LEAVE_TIME_LABEL, description: crate::messages::database::columns::WITH_USERS_LEAVE_TIME_DESCRIPTION },
 ];
 
 const WITH_USERS_DETAIL_COLUMNS: &[ColumnComment] = &[
-    ColumnComment { name: "id", label: message!("Database.columns.withUsersDetail.id.label"), description: message!("Database.columns.withUsersDetail.id.description") },
-    ColumnComment { name: "visit_id", label: message!("Database.columns.withUsersDetail.visitId.label"), description: message!("Database.columns.withUsersDetail.visitId.description") },
-    ColumnComment { name: "world_name", label: message!("Database.columns.withUsersDetail.worldName.label"), description: message!("Database.columns.withUsersDetail.worldName.description") },
-    ColumnComment { name: "vrchat_id", label: message!("Database.columns.withUsersDetail.vrchatId.label"), description: message!("Database.columns.withUsersDetail.vrchatId.description") },
-    ColumnComment { name: "user_name", label: message!("Database.columns.withUsersDetail.userName.label"), description: message!("Database.columns.withUsersDetail.userName.description") },
-    ColumnComment { name: "is_self", label: message!("Database.columns.withUsersDetail.isSelf.label"), description: message!("Database.columns.withUsersDetail.isSelf.description") },
-    ColumnComment { name: "friend_status", label: message!("Database.columns.withUsersDetail.friendStatus.label"), description: message!("Database.columns.withUsersDetail.friendStatus.description") },
-    ColumnComment { name: "join_time", label: message!("Database.columns.withUsersDetail.joinTime.label"), description: message!("Database.columns.withUsersDetail.joinTime.description") },
-    ColumnComment { name: "leave_time", label: message!("Database.columns.withUsersDetail.leaveTime.label"), description: message!("Database.columns.withUsersDetail.leaveTime.description") },
+    ColumnComment { name: "id", label: crate::messages::database::columns::WITH_USERS_DETAIL_ID_LABEL, description: crate::messages::database::columns::WITH_USERS_DETAIL_ID_DESCRIPTION },
+    ColumnComment { name: "visit_id", label: crate::messages::database::columns::WITH_USERS_DETAIL_VISIT_ID_LABEL, description: crate::messages::database::columns::WITH_USERS_DETAIL_VISIT_ID_DESCRIPTION },
+    ColumnComment { name: "world_name", label: crate::messages::database::columns::WITH_USERS_DETAIL_WORLD_NAME_LABEL, description: crate::messages::database::columns::WITH_USERS_DETAIL_WORLD_NAME_DESCRIPTION },
+    ColumnComment { name: "vrchat_id", label: crate::messages::database::columns::WITH_USERS_DETAIL_VRCHAT_ID_LABEL, description: crate::messages::database::columns::WITH_USERS_DETAIL_VRCHAT_ID_DESCRIPTION },
+    ColumnComment { name: "user_name", label: crate::messages::database::columns::WITH_USERS_DETAIL_USER_NAME_LABEL, description: crate::messages::database::columns::WITH_USERS_DETAIL_USER_NAME_DESCRIPTION },
+    ColumnComment { name: "is_self", label: crate::messages::database::columns::WITH_USERS_DETAIL_IS_SELF_LABEL, description: crate::messages::database::columns::WITH_USERS_DETAIL_IS_SELF_DESCRIPTION },
+    ColumnComment { name: "friend_status", label: crate::messages::database::columns::WITH_USERS_DETAIL_FRIEND_STATUS_LABEL, description: crate::messages::database::columns::WITH_USERS_DETAIL_FRIEND_STATUS_DESCRIPTION },
+    ColumnComment { name: "join_time", label: crate::messages::database::columns::WITH_USERS_DETAIL_JOIN_TIME_LABEL, description: crate::messages::database::columns::WITH_USERS_DETAIL_JOIN_TIME_DESCRIPTION },
+    ColumnComment { name: "leave_time", label: crate::messages::database::columns::WITH_USERS_DETAIL_LEAVE_TIME_LABEL, description: crate::messages::database::columns::WITH_USERS_DETAIL_LEAVE_TIME_DESCRIPTION },
 ];
 
 const VISIT_SUMMARY_COLUMNS: &[ColumnComment] = &[
-    ColumnComment { name: "visit_id", label: message!("Database.columns.visitSummary.visitId.label"), description: message!("Database.columns.visitSummary.visitId.description") },
-    ColumnComment { name: "world_name", label: message!("Database.columns.visitSummary.worldName.label"), description: message!("Database.columns.visitSummary.worldName.description") },
-    ColumnComment { name: "instance_id", label: message!("Database.columns.visitSummary.instanceId.label"), description: message!("Database.columns.visitSummary.instanceId.description") },
-    ColumnComment { name: "instance_type", label: message!("Database.columns.visitSummary.instanceType.label"), description: message!("Database.columns.visitSummary.instanceType.description") },
-    ColumnComment { name: "region", label: message!("Database.columns.visitSummary.region.label"), description: message!("Database.columns.visitSummary.region.description") },
-    ColumnComment { name: "join_time", label: message!("Database.columns.visitSummary.joinTime.label"), description: message!("Database.columns.visitSummary.joinTime.description") },
-    ColumnComment { name: "leave_time", label: message!("Database.columns.visitSummary.leaveTime.label"), description: message!("Database.columns.visitSummary.leaveTime.description") },
-    ColumnComment { name: "duration_sec", label: message!("Database.columns.visitSummary.durationSec.label"), description: message!("Database.columns.visitSummary.durationSec.description") },
-    ColumnComment { name: "other_player_count", label: message!("Database.columns.visitSummary.otherPlayerCount.label"), description: message!("Database.columns.visitSummary.otherPlayerCount.description") },
+    ColumnComment { name: "visit_id", label: crate::messages::database::columns::VISIT_SUMMARY_VISIT_ID_LABEL, description: crate::messages::database::columns::VISIT_SUMMARY_VISIT_ID_DESCRIPTION },
+    ColumnComment { name: "world_name", label: crate::messages::database::columns::VISIT_SUMMARY_WORLD_NAME_LABEL, description: crate::messages::database::columns::VISIT_SUMMARY_WORLD_NAME_DESCRIPTION },
+    ColumnComment { name: "instance_id", label: crate::messages::database::columns::VISIT_SUMMARY_INSTANCE_ID_LABEL, description: crate::messages::database::columns::VISIT_SUMMARY_INSTANCE_ID_DESCRIPTION },
+    ColumnComment { name: "instance_type", label: crate::messages::database::columns::VISIT_SUMMARY_INSTANCE_TYPE_LABEL, description: crate::messages::database::columns::VISIT_SUMMARY_INSTANCE_TYPE_DESCRIPTION },
+    ColumnComment { name: "region", label: crate::messages::database::columns::VISIT_SUMMARY_REGION_LABEL, description: crate::messages::database::columns::VISIT_SUMMARY_REGION_DESCRIPTION },
+    ColumnComment { name: "join_time", label: crate::messages::database::columns::VISIT_SUMMARY_JOIN_TIME_LABEL, description: crate::messages::database::columns::VISIT_SUMMARY_JOIN_TIME_DESCRIPTION },
+    ColumnComment { name: "leave_time", label: crate::messages::database::columns::VISIT_SUMMARY_LEAVE_TIME_LABEL, description: crate::messages::database::columns::VISIT_SUMMARY_LEAVE_TIME_DESCRIPTION },
+    ColumnComment { name: "duration_sec", label: crate::messages::database::columns::VISIT_SUMMARY_DURATION_SEC_LABEL, description: crate::messages::database::columns::VISIT_SUMMARY_DURATION_SEC_DESCRIPTION },
+    ColumnComment { name: "other_player_count", label: crate::messages::database::columns::VISIT_SUMMARY_OTHER_PLAYER_COUNT_LABEL, description: crate::messages::database::columns::VISIT_SUMMARY_OTHER_PLAYER_COUNT_DESCRIPTION },
 ];
 
 const NOTIFICATIONS_COLUMNS: &[ColumnComment] = &[
-    ColumnComment { name: "id", label: message!("Database.columns.notifications.id.label"), description: message!("Database.columns.notifications.id.description") },
-    ColumnComment { name: "notif_type", label: message!("Database.columns.notifications.notifType.label"), description: message!("Database.columns.notifications.notifType.description") },
-    ColumnComment { name: "message", label: message!("Database.columns.notifications.message.label"), description: message!("Database.columns.notifications.message.description") },
-    ColumnComment { name: "sender_name", label: message!("Database.columns.notifications.senderName.label"), description: message!("Database.columns.notifications.senderName.description") },
-    ColumnComment { name: "sender_user_id", label: message!("Database.columns.notifications.senderUserId.label"), description: message!("Database.columns.notifications.senderUserId.description") },
-    ColumnComment { name: "notif_id", label: message!("Database.columns.notifications.notifId.label"), description: message!("Database.columns.notifications.notifId.description") },
-    ColumnComment { name: "session_id", label: message!("Database.columns.notifications.sessionId.label"), description: message!("Database.columns.notifications.sessionId.description") },
-    ColumnComment { name: "created_at", label: message!("Database.columns.notifications.createdAt.label"), description: message!("Database.columns.notifications.createdAt.description") },
-    ColumnComment { name: "received_at", label: message!("Database.columns.notifications.receivedAt.label"), description: message!("Database.columns.notifications.receivedAt.description") },
-    ColumnComment { name: "target_world_name", label: message!("Database.columns.notifications.targetWorldName.label"), description: message!("Database.columns.notifications.targetWorldName.description") },
-    ColumnComment { name: "target_instance_id", label: message!("Database.columns.notifications.targetInstanceId.label"), description: message!("Database.columns.notifications.targetInstanceId.description") },
-    ColumnComment { name: "target_instance_type", label: message!("Database.columns.notifications.targetInstanceType.label"), description: message!("Database.columns.notifications.targetInstanceType.description") },
-    ColumnComment { name: "target_owner", label: message!("Database.columns.notifications.targetOwner.label"), description: message!("Database.columns.notifications.targetOwner.description") },
-    ColumnComment { name: "target_region", label: message!("Database.columns.notifications.targetRegion.label"), description: message!("Database.columns.notifications.targetRegion.description") },
+    ColumnComment { name: "id", label: crate::messages::database::columns::NOTIFICATIONS_ID_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_ID_DESCRIPTION },
+    ColumnComment { name: "notif_type", label: crate::messages::database::columns::NOTIFICATIONS_NOTIF_TYPE_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_NOTIF_TYPE_DESCRIPTION },
+    ColumnComment { name: "message", label: crate::messages::database::columns::NOTIFICATIONS_MESSAGE_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_MESSAGE_DESCRIPTION },
+    ColumnComment { name: "sender_name", label: crate::messages::database::columns::NOTIFICATIONS_SENDER_NAME_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_SENDER_NAME_DESCRIPTION },
+    ColumnComment { name: "sender_user_id", label: crate::messages::database::columns::NOTIFICATIONS_SENDER_USER_ID_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_SENDER_USER_ID_DESCRIPTION },
+    ColumnComment { name: "notif_id", label: crate::messages::database::columns::NOTIFICATIONS_NOTIF_ID_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_NOTIF_ID_DESCRIPTION },
+    ColumnComment { name: "session_id", label: crate::messages::database::columns::NOTIFICATIONS_SESSION_ID_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_SESSION_ID_DESCRIPTION },
+    ColumnComment { name: "created_at", label: crate::messages::database::columns::NOTIFICATIONS_CREATED_AT_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_CREATED_AT_DESCRIPTION },
+    ColumnComment { name: "received_at", label: crate::messages::database::columns::NOTIFICATIONS_RECEIVED_AT_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_RECEIVED_AT_DESCRIPTION },
+    ColumnComment { name: "target_world_name", label: crate::messages::database::columns::NOTIFICATIONS_TARGET_WORLD_NAME_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_TARGET_WORLD_NAME_DESCRIPTION },
+    ColumnComment { name: "target_instance_id", label: crate::messages::database::columns::NOTIFICATIONS_TARGET_INSTANCE_ID_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_TARGET_INSTANCE_ID_DESCRIPTION },
+    ColumnComment { name: "target_instance_type", label: crate::messages::database::columns::NOTIFICATIONS_TARGET_INSTANCE_TYPE_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_TARGET_INSTANCE_TYPE_DESCRIPTION },
+    ColumnComment { name: "target_owner", label: crate::messages::database::columns::NOTIFICATIONS_TARGET_OWNER_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_TARGET_OWNER_DESCRIPTION },
+    ColumnComment { name: "target_region", label: crate::messages::database::columns::NOTIFICATIONS_TARGET_REGION_LABEL, description: crate::messages::database::columns::NOTIFICATIONS_TARGET_REGION_DESCRIPTION },
 ];
 
 const SCREENSHOTS_COLUMNS: &[ColumnComment] = &[
-    ColumnComment { name: "id", label: message!("Database.columns.screenshots.id.label"), description: message!("Database.columns.screenshots.id.description") },
-    ColumnComment { name: "visit_id", label: message!("Database.columns.screenshots.visitId.label"), description: message!("Database.columns.screenshots.visitId.description") },
-    ColumnComment { name: "session_id", label: message!("Database.columns.screenshots.sessionId.label"), description: message!("Database.columns.screenshots.sessionId.description") },
-    ColumnComment { name: "file_path", label: message!("Database.columns.screenshots.filePath.label"), description: message!("Database.columns.screenshots.filePath.description") },
-    ColumnComment { name: "resolution_width", label: message!("Database.columns.screenshots.resolutionWidth.label"), description: message!("Database.columns.screenshots.resolutionWidth.description") },
-    ColumnComment { name: "resolution_height", label: message!("Database.columns.screenshots.resolutionHeight.label"), description: message!("Database.columns.screenshots.resolutionHeight.description") },
-    ColumnComment { name: "timestamp", label: message!("Database.columns.screenshots.timestamp.label"), description: message!("Database.columns.screenshots.timestamp.description") },
+    ColumnComment { name: "id", label: crate::messages::database::columns::SCREENSHOTS_ID_LABEL, description: crate::messages::database::columns::SCREENSHOTS_ID_DESCRIPTION },
+    ColumnComment { name: "visit_id", label: crate::messages::database::columns::SCREENSHOTS_VISIT_ID_LABEL, description: crate::messages::database::columns::SCREENSHOTS_VISIT_ID_DESCRIPTION },
+    ColumnComment { name: "session_id", label: crate::messages::database::columns::SCREENSHOTS_SESSION_ID_LABEL, description: crate::messages::database::columns::SCREENSHOTS_SESSION_ID_DESCRIPTION },
+    ColumnComment { name: "file_path", label: crate::messages::database::columns::SCREENSHOTS_FILE_PATH_LABEL, description: crate::messages::database::columns::SCREENSHOTS_FILE_PATH_DESCRIPTION },
+    ColumnComment { name: "resolution_width", label: crate::messages::database::columns::SCREENSHOTS_RESOLUTION_WIDTH_LABEL, description: crate::messages::database::columns::SCREENSHOTS_RESOLUTION_WIDTH_DESCRIPTION },
+    ColumnComment { name: "resolution_height", label: crate::messages::database::columns::SCREENSHOTS_RESOLUTION_HEIGHT_LABEL, description: crate::messages::database::columns::SCREENSHOTS_RESOLUTION_HEIGHT_DESCRIPTION },
+    ColumnComment { name: "timestamp", label: crate::messages::database::columns::SCREENSHOTS_TIMESTAMP_LABEL, description: crate::messages::database::columns::SCREENSHOTS_TIMESTAMP_DESCRIPTION },
 ];
 
 const SCREENSHOTS_DETAIL_COLUMNS: &[ColumnComment] = &[
-    ColumnComment { name: "id", label: message!("Database.columns.screenshotsDetail.id.label"), description: message!("Database.columns.screenshotsDetail.id.description") },
-    ColumnComment { name: "visit_id", label: message!("Database.columns.screenshotsDetail.visitId.label"), description: message!("Database.columns.screenshotsDetail.visitId.description") },
-    ColumnComment { name: "world_name", label: message!("Database.columns.screenshotsDetail.worldName.label"), description: message!("Database.columns.screenshotsDetail.worldName.description") },
-    ColumnComment { name: "file_path", label: message!("Database.columns.screenshotsDetail.filePath.label"), description: message!("Database.columns.screenshotsDetail.filePath.description") },
-    ColumnComment { name: "resolution_width", label: message!("Database.columns.screenshotsDetail.resolutionWidth.label"), description: message!("Database.columns.screenshotsDetail.resolutionWidth.description") },
-    ColumnComment { name: "resolution_height", label: message!("Database.columns.screenshotsDetail.resolutionHeight.label"), description: message!("Database.columns.screenshotsDetail.resolutionHeight.description") },
-    ColumnComment { name: "timestamp", label: message!("Database.columns.screenshotsDetail.timestamp.label"), description: message!("Database.columns.screenshotsDetail.timestamp.description") },
+    ColumnComment { name: "id", label: crate::messages::database::columns::SCREENSHOTS_DETAIL_ID_LABEL, description: crate::messages::database::columns::SCREENSHOTS_DETAIL_ID_DESCRIPTION },
+    ColumnComment { name: "visit_id", label: crate::messages::database::columns::SCREENSHOTS_DETAIL_VISIT_ID_LABEL, description: crate::messages::database::columns::SCREENSHOTS_DETAIL_VISIT_ID_DESCRIPTION },
+    ColumnComment { name: "world_name", label: crate::messages::database::columns::SCREENSHOTS_DETAIL_WORLD_NAME_LABEL, description: crate::messages::database::columns::SCREENSHOTS_DETAIL_WORLD_NAME_DESCRIPTION },
+    ColumnComment { name: "file_path", label: crate::messages::database::columns::SCREENSHOTS_DETAIL_FILE_PATH_LABEL, description: crate::messages::database::columns::SCREENSHOTS_DETAIL_FILE_PATH_DESCRIPTION },
+    ColumnComment { name: "resolution_width", label: crate::messages::database::columns::SCREENSHOTS_DETAIL_RESOLUTION_WIDTH_LABEL, description: crate::messages::database::columns::SCREENSHOTS_DETAIL_RESOLUTION_WIDTH_DESCRIPTION },
+    ColumnComment { name: "resolution_height", label: crate::messages::database::columns::SCREENSHOTS_DETAIL_RESOLUTION_HEIGHT_LABEL, description: crate::messages::database::columns::SCREENSHOTS_DETAIL_RESOLUTION_HEIGHT_DESCRIPTION },
+    ColumnComment { name: "timestamp", label: crate::messages::database::columns::SCREENSHOTS_DETAIL_TIMESTAMP_LABEL, description: crate::messages::database::columns::SCREENSHOTS_DETAIL_TIMESTAMP_DESCRIPTION },
 ];
 
 const OSC_COLUMNS: &[ColumnComment] = &[
-    ColumnComment { name: "id", label: message!("Database.columns.osc.id.label"), description: message!("Database.columns.osc.id.description") },
-    ColumnComment { name: "session_id", label: message!("Database.columns.osc.sessionId.label"), description: message!("Database.columns.osc.sessionId.description") },
-    ColumnComment { name: "event_type", label: message!("Database.columns.osc.eventType.label"), description: message!("Database.columns.osc.eventType.description") },
-    ColumnComment { name: "service_name", label: message!("Database.columns.osc.serviceName.label"), description: message!("Database.columns.osc.serviceName.description") },
-    ColumnComment { name: "service_type", label: message!("Database.columns.osc.serviceType.label"), description: message!("Database.columns.osc.serviceType.description") },
-    ColumnComment { name: "ip_address", label: message!("Database.columns.osc.ipAddress.label"), description: message!("Database.columns.osc.ipAddress.description") },
-    ColumnComment { name: "port", label: message!("Database.columns.osc.port.label"), description: message!("Database.columns.osc.port.description") },
-    ColumnComment { name: "timestamp", label: message!("Database.columns.osc.timestamp.label"), description: message!("Database.columns.osc.timestamp.description") },
+    ColumnComment { name: "id", label: crate::messages::database::columns::OSC_ID_LABEL, description: crate::messages::database::columns::OSC_ID_DESCRIPTION },
+    ColumnComment { name: "session_id", label: crate::messages::database::columns::OSC_SESSION_ID_LABEL, description: crate::messages::database::columns::OSC_SESSION_ID_DESCRIPTION },
+    ColumnComment { name: "event_type", label: crate::messages::database::columns::OSC_EVENT_TYPE_LABEL, description: crate::messages::database::columns::OSC_EVENT_TYPE_DESCRIPTION },
+    ColumnComment { name: "service_name", label: crate::messages::database::columns::OSC_SERVICE_NAME_LABEL, description: crate::messages::database::columns::OSC_SERVICE_NAME_DESCRIPTION },
+    ColumnComment { name: "service_type", label: crate::messages::database::columns::OSC_SERVICE_TYPE_LABEL, description: crate::messages::database::columns::OSC_SERVICE_TYPE_DESCRIPTION },
+    ColumnComment { name: "ip_address", label: crate::messages::database::columns::OSC_IP_ADDRESS_LABEL, description: crate::messages::database::columns::OSC_IP_ADDRESS_DESCRIPTION },
+    ColumnComment { name: "port", label: crate::messages::database::columns::OSC_PORT_LABEL, description: crate::messages::database::columns::OSC_PORT_DESCRIPTION },
+    ColumnComment { name: "timestamp", label: crate::messages::database::columns::OSC_TIMESTAMP_LABEL, description: crate::messages::database::columns::OSC_TIMESTAMP_DESCRIPTION },
 ];
 
 const SUBSCRIPTION_COLUMNS: &[ColumnComment] = &[
-    ColumnComment { name: "id", label: message!("Database.columns.subscription.id.label"), description: message!("Database.columns.subscription.id.description") },
-    ColumnComment { name: "session_id", label: message!("Database.columns.subscription.sessionId.label"), description: message!("Database.columns.subscription.sessionId.description") },
-    ColumnComment { name: "is_active", label: message!("Database.columns.subscription.isActive.label"), description: message!("Database.columns.subscription.isActive.description") },
-    ColumnComment { name: "subscription_id", label: message!("Database.columns.subscription.subscriptionId.label"), description: message!("Database.columns.subscription.subscriptionId.description") },
-    ColumnComment { name: "description", label: message!("Database.columns.subscription.description.label"), description: message!("Database.columns.subscription.description.description") },
-    ColumnComment { name: "checked_at", label: message!("Database.columns.subscription.checkedAt.label"), description: message!("Database.columns.subscription.checkedAt.description") },
+    ColumnComment { name: "id", label: crate::messages::database::columns::SUBSCRIPTION_ID_LABEL, description: crate::messages::database::columns::SUBSCRIPTION_ID_DESCRIPTION },
+    ColumnComment { name: "session_id", label: crate::messages::database::columns::SUBSCRIPTION_SESSION_ID_LABEL, description: crate::messages::database::columns::SUBSCRIPTION_SESSION_ID_DESCRIPTION },
+    ColumnComment { name: "is_active", label: crate::messages::database::columns::SUBSCRIPTION_IS_ACTIVE_LABEL, description: crate::messages::database::columns::SUBSCRIPTION_IS_ACTIVE_DESCRIPTION },
+    ColumnComment { name: "subscription_id", label: crate::messages::database::columns::SUBSCRIPTION_SUBSCRIPTION_ID_LABEL, description: crate::messages::database::columns::SUBSCRIPTION_SUBSCRIPTION_ID_DESCRIPTION },
+    ColumnComment { name: "description", label: crate::messages::database::columns::SUBSCRIPTION_DESCRIPTION_LABEL, description: crate::messages::database::columns::SUBSCRIPTION_DESCRIPTION_DESCRIPTION },
+    ColumnComment { name: "checked_at", label: crate::messages::database::columns::SUBSCRIPTION_CHECKED_AT_LABEL, description: crate::messages::database::columns::SUBSCRIPTION_CHECKED_AT_DESCRIPTION },
 ];
 
 const APPS_COLUMNS: &[ColumnComment] = &[
-    ColumnComment { name: "id", label: message!("Database.columns.apps.id.label"), description: message!("Database.columns.apps.id.description") },
-    ColumnComment { name: "name", label: message!("Database.columns.apps.name.label"), description: message!("Database.columns.apps.name.description") },
-    ColumnComment { name: "description", label: message!("Database.columns.apps.description.label"), description: message!("Database.columns.apps.description.description") },
-    ColumnComment { name: "path", label: message!("Database.columns.apps.path.label"), description: message!("Database.columns.apps.path.description") },
-    ColumnComment { name: "icon", label: message!("Database.columns.apps.icon.label"), description: message!("Database.columns.apps.icon.description") },
-    ColumnComment { name: "registered_at", label: message!("Database.columns.apps.registeredAt.label"), description: message!("Database.columns.apps.registeredAt.description") },
+    ColumnComment { name: "id", label: crate::messages::database::columns::APPS_ID_LABEL, description: crate::messages::database::columns::APPS_ID_DESCRIPTION },
+    ColumnComment { name: "name", label: crate::messages::database::columns::APPS_NAME_LABEL, description: crate::messages::database::columns::APPS_NAME_DESCRIPTION },
+    ColumnComment { name: "description", label: crate::messages::database::columns::APPS_DESCRIPTION_LABEL, description: crate::messages::database::columns::APPS_DESCRIPTION_DESCRIPTION },
+    ColumnComment { name: "path", label: crate::messages::database::columns::APPS_PATH_LABEL, description: crate::messages::database::columns::APPS_PATH_DESCRIPTION },
+    ColumnComment { name: "icon", label: crate::messages::database::columns::APPS_ICON_LABEL, description: crate::messages::database::columns::APPS_ICON_DESCRIPTION },
+    ColumnComment { name: "registered_at", label: crate::messages::database::columns::APPS_REGISTERED_AT_LABEL, description: crate::messages::database::columns::APPS_REGISTERED_AT_DESCRIPTION },
 ];
 
 const TABLE_COMMENTS: &[TableComment] = &[
     // ── テーブル ──
     TableComment {
         name: "sessions",
-        label: message!("Database.tables.sessions.label"),
-        description: message!("Database.tables.sessions.description"),
-        storage: message!("Database.tables.sessions.storage"),
+        label: crate::messages::database::tables::SESSIONS_LABEL,
+        description: crate::messages::database::tables::SESSIONS_DESCRIPTION,
+        storage: crate::messages::database::tables::SESSIONS_STORAGE,
         columns: SESSIONS_COLUMNS,
         default_sort: Some(("start_time", "DESC")),
         is_view: false,
     },
     TableComment {
         name: "visits",
-        label: message!("Database.tables.visits.label"),
-        description: message!("Database.tables.visits.description"),
-        storage: message!("Database.tables.visits.storage"),
+        label: crate::messages::database::tables::VISITS_LABEL,
+        description: crate::messages::database::tables::VISITS_DESCRIPTION,
+        storage: crate::messages::database::tables::VISITS_STORAGE,
         columns: VISITS_COLUMNS,
         default_sort: Some(("join_time", "DESC")),
         is_view: false,
     },
     TableComment {
         name: "with_users",
-        label: message!("Database.tables.withUsers.label"),
-        description: message!("Database.tables.withUsers.description"),
-        storage: message!("Database.tables.withUsers.storage"),
+        label: crate::messages::database::tables::WITH_USERS_LABEL,
+        description: crate::messages::database::tables::WITH_USERS_DESCRIPTION,
+        storage: crate::messages::database::tables::WITH_USERS_STORAGE,
         columns: WITH_USERS_COLUMNS,
         default_sort: Some(("join_time", "DESC")),
         is_view: false,
     },
     TableComment {
         name: "find_users",
-        label: message!("Database.tables.findUsers.label"),
-        description: message!("Database.tables.findUsers.description"),
-        storage: message!("Database.tables.findUsers.storage"),
+        label: crate::messages::database::tables::FIND_USERS_LABEL,
+        description: crate::messages::database::tables::FIND_USERS_DESCRIPTION,
+        storage: crate::messages::database::tables::FIND_USERS_STORAGE,
         columns: FIND_USERS_COLUMNS,
         default_sort: None,
         is_view: false,
     },
     TableComment {
         name: "notifications",
-        label: message!("Database.tables.notifications.label"),
-        description: message!("Database.tables.notifications.description"),
-        storage: message!("Database.tables.notifications.storage"),
+        label: crate::messages::database::tables::NOTIFICATIONS_LABEL,
+        description: crate::messages::database::tables::NOTIFICATIONS_DESCRIPTION,
+        storage: crate::messages::database::tables::NOTIFICATIONS_STORAGE,
         columns: NOTIFICATIONS_COLUMNS,
         default_sort: Some(("received_at", "DESC")),
         is_view: false,
     },
     TableComment {
         name: "screenshots",
-        label: message!("Database.tables.screenshots.label"),
-        description: message!("Database.tables.screenshots.description"),
-        storage: message!("Database.tables.screenshots.storage"),
+        label: crate::messages::database::tables::SCREENSHOTS_LABEL,
+        description: crate::messages::database::tables::SCREENSHOTS_DESCRIPTION,
+        storage: crate::messages::database::tables::SCREENSHOTS_STORAGE,
         columns: SCREENSHOTS_COLUMNS,
         default_sort: Some(("timestamp", "DESC")),
         is_view: false,
     },
     TableComment {
         name: "osc",
-        label: message!("Database.tables.osc.label"),
-        description: message!("Database.tables.osc.description"),
-        storage: message!("Database.tables.osc.storage"),
+        label: crate::messages::database::tables::OSC_LABEL,
+        description: crate::messages::database::tables::OSC_DESCRIPTION,
+        storage: crate::messages::database::tables::OSC_STORAGE,
         columns: OSC_COLUMNS,
         default_sort: Some(("timestamp", "DESC")),
         is_view: false,
     },
     TableComment {
         name: "subscription",
-        label: message!("Database.tables.subscription.label"),
-        description: message!("Database.tables.subscription.description"),
-        storage: message!("Database.tables.subscription.storage"),
+        label: crate::messages::database::tables::SUBSCRIPTION_LABEL,
+        description: crate::messages::database::tables::SUBSCRIPTION_DESCRIPTION,
+        storage: crate::messages::database::tables::SUBSCRIPTION_STORAGE,
         columns: SUBSCRIPTION_COLUMNS,
         default_sort: Some(("checked_at", "DESC")),
         is_view: false,
     },
     TableComment {
         name: "apps",
-        label: message!("Database.tables.apps.label"),
-        description: message!("Database.tables.apps.description"),
-        storage: message!("Database.tables.apps.storage"),
+        label: crate::messages::database::tables::APPS_LABEL,
+        description: crate::messages::database::tables::APPS_DESCRIPTION,
+        storage: crate::messages::database::tables::APPS_STORAGE,
         columns: APPS_COLUMNS,
         default_sort: None,
         is_view: false,
@@ -242,27 +242,27 @@ const TABLE_COMMENTS: &[TableComment] = &[
     // ── ビュー ──
     TableComment {
         name: "visit_summary",
-        label: message!("Database.tables.visitSummary.label"),
-        description: message!("Database.tables.visitSummary.description"),
-        storage: message!("Database.tables.visitSummary.storage"),
+        label: crate::messages::database::tables::VISIT_SUMMARY_LABEL,
+        description: crate::messages::database::tables::VISIT_SUMMARY_DESCRIPTION,
+        storage: crate::messages::database::tables::VISIT_SUMMARY_STORAGE,
         columns: VISIT_SUMMARY_COLUMNS,
         default_sort: Some(("join_time", "DESC")),
         is_view: true,
     },
     TableComment {
         name: "with_users_detail",
-        label: message!("Database.tables.withUsersDetail.label"),
-        description: message!("Database.tables.withUsersDetail.description"),
-        storage: message!("Database.tables.withUsersDetail.storage"),
+        label: crate::messages::database::tables::WITH_USERS_DETAIL_LABEL,
+        description: crate::messages::database::tables::WITH_USERS_DETAIL_DESCRIPTION,
+        storage: crate::messages::database::tables::WITH_USERS_DETAIL_STORAGE,
         columns: WITH_USERS_DETAIL_COLUMNS,
         default_sort: Some(("join_time", "DESC")),
         is_view: true,
     },
     TableComment {
         name: "screenshots_detail",
-        label: message!("Database.tables.screenshotsDetail.label"),
-        description: message!("Database.tables.screenshotsDetail.description"),
-        storage: message!("Database.tables.screenshotsDetail.storage"),
+        label: crate::messages::database::tables::SCREENSHOTS_DETAIL_LABEL,
+        description: crate::messages::database::tables::SCREENSHOTS_DETAIL_DESCRIPTION,
+        storage: crate::messages::database::tables::SCREENSHOTS_DETAIL_STORAGE,
         columns: SCREENSHOTS_DETAIL_COLUMNS,
         default_sort: Some(("timestamp", "DESC")),
         is_view: true,
@@ -283,7 +283,7 @@ fn sanitize_table_name(table_name: &str) -> Result<&str, String> {
     if utils::is_sql_identifier(table_name) {
         Ok(table_name)
     } else {
-        Err(message!("Commands.Database.sanitizeTableName.tableInvalid").to_string())
+        Err(crate::messages::commands::database::SANITIZE_TABLE_NAME_TABLE_INVALID.to_string())
     }
 }
 
@@ -304,10 +304,10 @@ fn get_column_comment(table_name: &str, column_name: &str) -> Option<&'static Co
 /// SQL エラーに落とさず、明示的な入力エラーとして返す。
 fn sanitize_sort_column(table_name: &str, column_name: &str) -> Result<&'static str, String> {
     if !utils::is_sql_identifier(column_name) {
-        return Err(message!("Commands.Database.sanitizeSortColumn.columnInvalid").to_string());
+        return Err(crate::messages::commands::database::SANITIZE_SORT_COLUMN_COLUMN_INVALID.to_string());
     }
 
-    get_column_comment(table_name, column_name).map(|column_comment| column_comment.name).ok_or_else(|| format!(message!("Commands.Database.sanitizeSortColumn.columnMissing"), column_name = column_name))
+    get_column_comment(table_name, column_name).map(|column_comment| column_comment.name).ok_or_else(|| crate::messages::commands::database::sanitize_sort_column_column_missing(&column_name))
 }
 
 /// ビューアに表示するテーブル・ビューを `TABLE_COMMENTS` の登録順で返す。
@@ -321,15 +321,15 @@ fn list_visible_objects(path: &Path) -> Result<Vec<String>, String> {
              FROM sqlite_master
              WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'",
         )
-        .map_err(|err| utils::command_err(message!("Commands.Database.listVisibleObjects.tablePrepareFailed"), err))?;
+        .map_err(|err| utils::command_err(crate::messages::commands::database::LIST_VISIBLE_OBJECTS_TABLE_PREPARE_FAILED, err))?;
 
-    let rows = stmt.query_map([], |row| row.get::<_, String>(0)).map_err(|err| utils::command_err(message!("Commands.Database.listVisibleObjects.tableFailed"), err))?;
+    let rows = stmt.query_map([], |row| row.get::<_, String>(0)).map_err(|err| utils::command_err(crate::messages::commands::database::LIST_VISIBLE_OBJECTS_TABLE_FAILED, err))?;
 
     let mut db_objects: Vec<String> = Vec::new();
     for row in rows {
         match row {
             Ok(name) => db_objects.push(name),
-            Err(err) => utils::log_warn(&format!(message!("Commands.Database.listVisibleObjects.tableRowDecodeFailed"), err = err)),
+            Err(err) => utils::log_warn(&crate::messages::commands::database::list_visible_objects_table_row_decode_failed(&err)),
         }
     }
 
@@ -348,7 +348,7 @@ fn object_exists(conn: &rusqlite::Connection, name: &str) -> Result<bool, String
             [name],
             |row| row.get::<_, i64>(0),
         )
-        .map_err(|err| utils::command_err(message!("Commands.Database.objectExists.tableVerifyFailed"), err))?;
+        .map_err(|err| utils::command_err(crate::messages::commands::database::OBJECT_EXISTS_TABLE_VERIFY_FAILED, err))?;
 
     Ok(exists == 1)
 }
@@ -356,7 +356,7 @@ fn object_exists(conn: &rusqlite::Connection, name: &str) -> Result<bool, String
 /// 要求されたプレビューテーブルを所有するデータベースを開く。
 fn open_preview_database(table_name: &str) -> Result<(rusqlite::Connection, String), String> {
     if get_table_comment(table_name).is_none() {
-        return Err(format!(message!("Commands.Database.openPreviewDatabase.registrationTableText"), table_name = table_name));
+        return Err(crate::messages::commands::database::open_preview_database_registration_table_text(&table_name));
     }
 
     let db_path = get_db_path()?;
@@ -367,7 +367,7 @@ fn open_preview_database(table_name: &str) -> Result<(rusqlite::Connection, Stri
         }
     }
 
-    Err(format!(message!("Commands.Database.openPreviewDatabase.tableMissing"), table_name = table_name))
+    Err(crate::messages::commands::database::open_preview_database_table_missing(&table_name))
 }
 
 /// 読み取り専用プレビュー可能な DB テーブルを一覧取得する。
@@ -385,7 +385,7 @@ pub fn get_db_tables() -> Result<Vec<DbTableSummary>, String> {
             let comment = get_table_comment(&name);
             DbTableSummary {
                 label: comment.map_or_else(|| name.clone(), |value| value.label.to_string()),
-                description: comment.map_or_else(|| message!("Commands.Database.getDbTables.tableRegistrationText").to_string(), |value| value.description.to_string()),
+                description: comment.map_or_else(|| crate::messages::commands::database::GET_DB_TABLES_TABLE_REGISTRATION_TEXT.to_string(), |value| value.description.to_string()),
                 storage: comment.map_or_else(|| "DB".to_string(), |value| value.storage.to_string()),
                 is_view: comment.is_some_and(|value| value.is_view),
                 name,
@@ -418,7 +418,7 @@ pub fn get_db_table_data(table_name: &str, page: Option<u32>, sort_column: Optio
 /// 接続を引数で受け取ることで、registryや実 DB ファイルを経由せず
 /// インメモリ DB に対してカウント・ソート・ページング・セル整形ロジックを検証できる。
 fn fetch_table_data(conn: &rusqlite::Connection, table_name: &str, storage_label: &str, page: Option<u32>, sort_column: Option<String>, sort_dir: Option<String>) -> Result<TableData, String> {
-    let total_rows: u32 = conn.query_row(&format!("SELECT COUNT(*) FROM {table_name}"), [], |row| row.get(0)).map_err(|err| utils::command_err(message!("Commands.Database.fetchTableData.failed"), err))?;
+    let total_rows: u32 = conn.query_row(&format!("SELECT COUNT(*) FROM {table_name}"), [], |row| row.get(0)).map_err(|err| utils::command_err(crate::messages::commands::database::FETCH_TABLE_DATA_FAILED, err))?;
 
     let offset = page.unwrap_or(0).saturating_mul(PAGE_SIZE);
     let order_clause = match sort_column {
@@ -433,7 +433,7 @@ fn fetch_table_data(conn: &rusqlite::Connection, table_name: &str, storage_label
         _ => get_table_comment(table_name).and_then(|tc| tc.default_sort).map_or_else(String::new, |(col, dir)| format!("ORDER BY {col} {dir}")),
     };
     let sql = format!("SELECT * FROM {table_name} {order_clause} LIMIT {PAGE_SIZE} OFFSET {offset}");
-    let mut stmt = conn.prepare(&sql).map_err(|err| utils::command_err(&format!(message!("Commands.Database.fetchTableData.prepareFailed"), sql = sql), err))?;
+    let mut stmt = conn.prepare(&sql).map_err(|err| utils::command_err(&crate::messages::commands::database::fetch_table_data_prepare_failed(&sql), err))?;
 
     let column_count = stmt.column_count();
     let columns = stmt
@@ -444,18 +444,18 @@ fn fetch_table_data(conn: &rusqlite::Connection, table_name: &str, storage_label
             DbColumnMeta {
                 name: (*name).to_string(),
                 label: comment.map_or_else(|| (*name).to_string(), |value| value.label.to_string()),
-                description: comment.map_or_else(|| message!("Commands.Database.fetchTableData.columnRegistrationText").to_string(), |value| value.description.to_string()),
+                description: comment.map_or_else(|| crate::messages::commands::database::FETCH_TABLE_DATA_COLUMN_REGISTRATION_TEXT.to_string(), |value| value.description.to_string()),
             }
         })
         .collect::<Vec<_>>();
 
-    let mut rows = stmt.query([]).map_err(|err| utils::command_err(message!("Commands.Database.fetchTableData.tableFailed"), err))?;
+    let mut rows = stmt.query([]).map_err(|err| utils::command_err(crate::messages::commands::database::FETCH_TABLE_DATA_TABLE_FAILED, err))?;
     let mut result_rows = Vec::new();
 
-    while let Some(row) = rows.next().map_err(|err| utils::command_err(message!("Commands.Database.fetchTableData.tableReadFailed"), err))? {
+    while let Some(row) = rows.next().map_err(|err| utils::command_err(crate::messages::commands::database::FETCH_TABLE_DATA_TABLE_READ_FAILED, err))? {
         let mut values = Vec::with_capacity(column_count);
         for index in 0..column_count {
-            let value: rusqlite::types::Value = row.get(index).map_err(|err| utils::command_err(message!("Commands.Database.fetchTableData.tableCellDecodeFailed"), err))?;
+            let value: rusqlite::types::Value = row.get(index).map_err(|err| utils::command_err(crate::messages::commands::database::FETCH_TABLE_DATA_TABLE_CELL_DECODE_FAILED, err))?;
             values.push(match value {
                 rusqlite::types::Value::Null => "NULL".to_string(),
                 rusqlite::types::Value::Integer(number) => number.to_string(),
@@ -471,7 +471,7 @@ fn fetch_table_data(conn: &rusqlite::Connection, table_name: &str, storage_label
     Ok(TableData {
         name: table_name.to_string(),
         label: table_comment.map_or_else(|| table_name.to_string(), |value| value.label.to_string()),
-        description: table_comment.map_or_else(|| message!("Commands.Database.fetchTableData.tableRegistrationText").to_string(), |value| value.description.to_string()),
+        description: table_comment.map_or_else(|| crate::messages::commands::database::FETCH_TABLE_DATA_TABLE_REGISTRATION_TEXT.to_string(), |value| value.description.to_string()),
         storage: table_comment.map_or_else(|| storage_label.to_string(), |value| value.storage.to_string()),
         columns,
         rows: result_rows,

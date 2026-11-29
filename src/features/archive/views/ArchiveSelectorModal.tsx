@@ -1,4 +1,4 @@
-import { getMsg } from '../../../messages/getMsg';
+import { messages } from '../../../messages/ja';
 import { useRef, type KeyboardEvent, type MouseEvent } from 'react';
 import { StellaIcon, stellaIconNames } from '../../../shared/components/Icons';
 import { closeDialog, useModalDialog } from '../../../shared/hooks/useModalDialog';
@@ -56,20 +56,20 @@ export function ArchiveSelectorModal({ archiveFiles, selectedFiles, onClose, onS
       <div className={`${styles.content} ${shared.modalContent}`}>
         <div className={styles.header}>
           <div>
-            <h3 id="archive-selector-title" tabIndex={-1} autoFocus>{getMsg('common.restore')}</h3>
-            <p id="archive-selector-description">{getMsg('ArchiveSelector.description')}</p>
+            <h3 id="archive-selector-title" tabIndex={-1} autoFocus>{messages.common.restore}</h3>
+            <p id="archive-selector-description">{messages.ArchiveSelector.description}</p>
           </div>
           <div className={styles.meta}>
             <span className={styles.count} aria-live="polite">
-              {selectedFiles.size} / {archiveFiles.length}{getMsg('ArchiveSelector.selectionSuffix')}</span>
+              {selectedFiles.size} / {archiveFiles.length}{messages.ArchiveSelector.selectionSuffix}</span>
             <button type="button" className={shared.btn} style={{ fontSize: '0.8rem', padding: '0.4rem 1rem' }} onClick={onSelectAll}>
-              {selectedFiles.size === archiveFiles.length ? getMsg('common.clearSelection') : getMsg('common.selectAll')}
+              {selectedFiles.size === archiveFiles.length ? messages.common.clearSelection : messages.common.selectAll}
             </button>
           </div>
         </div>
         <div className={styles.list}>
           {archiveFiles.length === 0 ? (
-            <div className={styles.emptyState}>{getMsg('ArchiveSelector.empty')}</div>
+            <div className={styles.emptyState}>{messages.ArchiveSelector.empty}</div>
           ) : (
             archiveFiles.map((file, index) => (
               <button key={file.name} ref={(element) => {
@@ -96,8 +96,8 @@ export function ArchiveSelectorModal({ archiveFiles, selectedFiles, onClose, onS
           )}
         </div>
         <div className={shared.modalActions}>
-          <button type="button" className={shared.btn} onClick={closeDialog}>{getMsg('common.cancel')}</button>
-          <button type="button" className={`${shared.btn} ${shared.primary}`} disabled={selectedFiles.size === 0} onClick={onConfirm}>{getMsg('ArchiveSelector.startImport')}</button>
+          <button type="button" className={shared.btn} onClick={closeDialog}>{messages.common.cancel}</button>
+          <button type="button" className={`${shared.btn} ${shared.primary}`} disabled={selectedFiles.size === 0} onClick={onConfirm}>{messages.ArchiveSelector.startImport}</button>
         </div>
       </div>
     </dialog>

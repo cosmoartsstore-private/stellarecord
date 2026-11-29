@@ -1,4 +1,4 @@
-import { getMsg } from '../../../messages/getMsg';
+import { messages } from '../../../messages/ja';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { archiveCapacity } from '../../../shared/constants';
 import type { ThemeMode } from '../models/theme';
@@ -6,7 +6,7 @@ import shared from '../../../shared/styles/shared.module.css';
 import { DataLocationList } from './DataLocationList';
 import styles from './SettingsControls.module.css';
 
-const themeOptions: { value: ThemeMode; label: string }[] = [{ value: 'light', label: getMsg('SettingsControls.lightTheme') }, { value: 'dark', label: getMsg('SettingsControls.darkTheme') }];
+const themeOptions: { value: ThemeMode; label: string }[] = [{ value: 'light', label: messages.SettingsControls.lightTheme }, { value: 'dark', label: messages.SettingsControls.darkTheme }];
 
 /** 選択中のテーマと候補のフォーカスを分け、確定操作でだけ配色を変更する。 */
 function ThemeSelect({ themeMode, onChange }: { themeMode: ThemeMode; onChange: (themeMode: ThemeMode) => void }) {
@@ -173,7 +173,7 @@ function SettingSwitch(props: SettingSwitchProps) {
         <span className={styles.switchTrack} aria-hidden="true"><span className={styles.switchThumb} /></span>
       </label>
       <span className={styles.switchState} aria-hidden="true">
-        {isChecked ? getMsg('common.on') : getMsg('common.off')}
+        {isChecked ? messages.common.on : messages.common.off}
       </span>
     </div>
   );
@@ -182,23 +182,23 @@ function SettingSwitch(props: SettingSwitchProps) {
 /** 設定を用途別の単一列にまとめ、各項目の説明と操作を対応付けて描画する。 */
 export function SettingsControls(props: SettingsControlsProps) {
   const { themeMode, archiveLimitDraft, isStartupEnabledDraft, isStartupImportEnabled, isStartupImportLoading, isStartupImportUnavailable = false, sourceLogPath, logArchivePath, databasePath, isDataLocationLoading, isSourceLogChangeDisabled, onChangeSourceLogDirectory, onThemeModeChange, onArchiveLimitDraftChange, onSaveArchiveLimit, onToggleStartup, onToggleStartupImport } = props;
-  const startupImportDescriptionKey = isStartupImportLoading
-    ? 'common.loading'
+  const startupImportDescription = isStartupImportLoading
+    ? messages.common.loading
     : isStartupImportUnavailable
-      ? 'SettingsControls.startupImportUnavailable'
+      ? messages.SettingsControls.startupImportUnavailable
       : isStartupImportEnabled
-        ? 'SettingsControls.startupImportDescription'
-        : 'SettingsControls.startupImportNotAllowed';
+        ? messages.SettingsControls.startupImportDescription
+        : messages.SettingsControls.startupImportNotAllowed;
 
   return (
     <div className={styles.settingsRoot}>
       <section className={styles.section} aria-labelledby="appearance-settings-title">
-        <h3 id="appearance-settings-title" className={styles.sectionTitle}>{getMsg('SettingsControls.appearance')}</h3>
+        <h3 id="appearance-settings-title" className={styles.sectionTitle}>{messages.SettingsControls.appearance}</h3>
         <div className={styles.settingGroup}>
           <div className={styles.settingRow}>
             <div className={styles.settingCopy}>
-              <span id="theme-mode-label" className={styles.settingName}>{getMsg('SettingsControls.theme')}</span>
-              <p id="theme-mode-description" className={styles.settingDescription}>{getMsg('SettingsControls.themeDescription')}</p>
+              <span id="theme-mode-label" className={styles.settingName}>{messages.SettingsControls.theme}</span>
+              <p id="theme-mode-description" className={styles.settingDescription}>{messages.SettingsControls.themeDescription}</p>
             </div>
             <ThemeSelect themeMode={themeMode} onChange={onThemeModeChange} />
           </div>
@@ -206,12 +206,12 @@ export function SettingsControls(props: SettingsControlsProps) {
       </section>
 
       <section className={styles.section} aria-labelledby="startup-settings-title">
-        <h3 id="startup-settings-title" className={styles.sectionTitle}>{getMsg('common.launch')}</h3>
+        <h3 id="startup-settings-title" className={styles.sectionTitle}>{messages.common.launch}</h3>
         <div className={styles.settingGroup}>
           <div className={styles.settingRow}>
             <div className={styles.settingCopy}>
-              <span id="windows-startup-label" className={styles.settingName}>{getMsg('SettingsControls.startup')}</span>
-              <p id="windows-startup-description" className={styles.settingDescription}>{getMsg('SettingsControls.startupDescription')}</p>
+              <span id="windows-startup-label" className={styles.settingName}>{messages.SettingsControls.startup}</span>
+              <p id="windows-startup-description" className={styles.settingDescription}>{messages.SettingsControls.startupDescription}</p>
             </div>
             <SettingSwitch id="windows-startup" isChecked={isStartupEnabledDraft} labelledBy="windows-startup-label" describedBy="windows-startup-description" onChange={onToggleStartup} />
           </div>
@@ -219,19 +219,19 @@ export function SettingsControls(props: SettingsControlsProps) {
       </section>
 
       <section className={styles.section} aria-labelledby="storage-settings-title">
-        <h3 id="storage-settings-title" className={styles.sectionTitle}>{getMsg('SettingsControls.storage')}</h3>
+        <h3 id="storage-settings-title" className={styles.sectionTitle}>{messages.SettingsControls.storage}</h3>
         <div className={styles.settingGroup}>
           <div className={styles.settingRow}>
             <div className={styles.settingCopy}>
-              <span className={styles.settingName}>{getMsg('SettingsControls.startupImport')}</span>
-              <p id="log-import-permission-description" className={styles.settingDescription}>{getMsg(startupImportDescriptionKey)}</p>
+              <span className={styles.settingName}>{messages.SettingsControls.startupImport}</span>
+              <p id="log-import-permission-description" className={styles.settingDescription}>{startupImportDescription}</p>
             </div>
-            <button type="button" className={`${shared.btn} ${styles.saveButton}`} disabled={isStartupImportLoading || isStartupImportUnavailable} aria-describedby="log-import-permission-description" onClick={onToggleStartupImport}>{getMsg(isStartupImportEnabled ? 'SettingsControls.revokeImportConsent' : 'SettingsControls.reviewImportConsent')}</button>
+            <button type="button" className={`${shared.btn} ${styles.saveButton}`} disabled={isStartupImportLoading || isStartupImportUnavailable} aria-describedby="log-import-permission-description" onClick={onToggleStartupImport}>{isStartupImportEnabled ? messages.SettingsControls.revokeImportConsent : messages.SettingsControls.reviewImportConsent}</button>
           </div>
           <div className={styles.settingRow}>
             <div className={styles.settingCopy}>
-              <label className={styles.settingName} htmlFor="archive-limit-mb">{getMsg('SettingsControls.capacityWarning')}</label>
-              <p id="archive-limit-description" className={styles.settingDescription}>{getMsg('SettingsControls.capacityWarningDescription')}</p>
+              <label className={styles.settingName} htmlFor="archive-limit-mb">{messages.SettingsControls.capacityWarning}</label>
+              <p id="archive-limit-description" className={styles.settingDescription}>{messages.SettingsControls.capacityWarningDescription}</p>
             </div>
             <div className={styles.numberControl}>
               <input id="archive-limit-mb" className={styles.numberInput} type="number" inputMode="numeric" min={1} max={archiveCapacity.MAX_MB} step={1} value={archiveLimitDraft} aria-describedby="archive-limit-description archive-limit-unit" onChange={(event) => {
@@ -241,11 +241,11 @@ export function SettingsControls(props: SettingsControlsProps) {
                   if (event.key === 'Enter') onSaveArchiveLimit();
                 }} />
               <span id="archive-limit-unit" className={styles.numberUnit}>MB</span>
-              <button type="button" className={`${shared.btn} ${styles.saveButton}`} onClick={onSaveArchiveLimit}>{getMsg('common.save')}</button>
+              <button type="button" className={`${shared.btn} ${styles.saveButton}`} onClick={onSaveArchiveLimit}>{messages.common.save}</button>
             </div>
           </div>
           <div className={`${styles.settingRow} ${styles.locationRow}`}>
-            <h4 className={styles.settingName}>{getMsg('SettingsControls.dataLocations')}</h4>
+            <h4 className={styles.settingName}>{messages.SettingsControls.dataLocations}</h4>
             <DataLocationList sourceLogPath={sourceLogPath} logArchivePath={logArchivePath} databasePath={databasePath} isLoading={isDataLocationLoading} isSourceLogChangeDisabled={isSourceLogChangeDisabled} onChangeSourceLogDirectory={onChangeSourceLogDirectory} />
           </div>
         </div>

@@ -93,7 +93,7 @@ Frontendのapp/features/sharedはsrc配下、Rustのcommands/analyze等はsrc-ta
 
 共有契約値はFrontendの`src/shared/constants.ts`とRustの`src-tauri/src/constants.rs`が所有する。機能固有の値は各featureへ置く。
 
-利用者向け文言はFrontendの`src/messages/messages.ja.properties`とRustの`src-tauri/messages/messages.ja.properties`で管理する。Frontendは`getMsg.ts`がUTF-8 resourceを読み、名前付きplaceholderを置換する。Rustは`build/messages.rs`がbuild時に`OUT_DIR/messages.rs`の`message!`へ展開し、実行時の外部file読込みを行わない。生成fileを編集せず、保守手順は[Tech Stack](tech-stack.md#message-resources-and-constants)を参照する。
+利用者向け文言はFrontendの`src/messages/ja.ts`（`messages`型付きオブジェクト・整形関数）とRustの`src-tauri/src/messages.rs`（型付き定数・整形関数）で管理し、実行時の外部file読込みや自作parserを行わない。保守手順は[Tech Stack](tech-stack.md#message-resources-and-constants)を参照する。
 
 ### Assets, Tooling, Generated Files and Tests
 

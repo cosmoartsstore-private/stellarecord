@@ -1,4 +1,4 @@
-import { getMsg } from '../../../messages/getMsg';
+import { messages } from '../../../messages/ja';
 import { closeDialog, closeDialogOnBackdrop, preventDialogCancel, useModalDialog } from '../../../shared/hooks/useModalDialog';
 import shared from '../../../shared/styles/shared.module.css';
 import type { AppCard } from '../models/types';
@@ -27,13 +27,13 @@ export function UnregisterAppModal({ app, isSubmitting, onClose, onConfirm }: Un
       onMouseDown={isSubmitting ? undefined : closeDialogOnBackdrop}
     >
       <div className={shared.modalContent}>
-        <h3 id="unregister-app-title" tabIndex={-1} autoFocus>{getMsg('UnregisterApp.title')}</h3>
-        <p id="unregister-app-description">{getMsg('UnregisterApp.description', { name: app.name })}</p>
+        <h3 id="unregister-app-title" tabIndex={-1} autoFocus>{messages.UnregisterApp.title}</h3>
+        <p id="unregister-app-description">{messages.UnregisterApp.description({ name: app.name })}</p>
         <p id="unregister-app-path" className={styles.unregisterPath}>{app.path}</p>
-        <p id="unregister-app-note">{getMsg('UnregisterApp.filesRetained')}</p>
+        <p id="unregister-app-note">{messages.UnregisterApp.filesRetained}</p>
         <div className={shared.modalActions}>
-          <button type="button" className={shared.btn} onClick={closeDialog} disabled={isSubmitting}>{getMsg('common.cancel')}</button>
-          <button type="button" className={`${shared.btn} ${shared.danger}`} onClick={onConfirm} disabled={isSubmitting}>{getMsg('UnregisterApp.confirm')}</button>
+          <button type="button" className={shared.btn} onClick={closeDialog} disabled={isSubmitting}>{messages.common.cancel}</button>
+          <button type="button" className={`${shared.btn} ${shared.danger}`} onClick={onConfirm} disabled={isSubmitting}>{messages.UnregisterApp.confirm}</button>
         </div>
       </div>
     </dialog>

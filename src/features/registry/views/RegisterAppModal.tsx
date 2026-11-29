@@ -1,4 +1,4 @@
-import { getMsg } from '../../../messages/getMsg';
+import { messages } from '../../../messages/ja';
 import { getFileNameFromPath } from '../../../shared/lib/pathUtils';
 import { useRef, useState } from 'react';
 import { closeDialog, preventDialogCancel, useModalDialog } from '../../../shared/hooks/useModalDialog';
@@ -59,37 +59,37 @@ export function RegisterAppModal({ isSubmitting = false, onClose, onConfirm }: R
   return (
     <dialog ref={dialogRef} className={shared.modalOverlay} aria-labelledby="register-app-title" aria-describedby="register-app-description" aria-busy={isSubmitting} onClose={onClose} onCancel={isSubmitting ? preventDialogCancel : undefined}>
       <div className={shared.modalContent}>
-        <h3 id="register-app-title" tabIndex={-1} autoFocus>{getMsg('RegisterApp.title')}</h3>
-        <p id="register-app-description">{getMsg('RegisterApp.description')}</p>
+        <h3 id="register-app-title" tabIndex={-1} autoFocus>{messages.RegisterApp.title}</h3>
+        <p id="register-app-description">{messages.RegisterApp.description}</p>
         <div className={styles.registerForm}>
           <div className={styles.formField}>
-            <label htmlFor="register-app-executable">{getMsg('RegisterApp.executableLabel')}</label>
+            <label htmlFor="register-app-executable">{messages.RegisterApp.executableLabel}</label>
             <div className={styles.filePickerRow}>
-              <input id="register-app-executable" type="text" className={styles.formInput} value={path} readOnly placeholder={getMsg('RegisterApp.executablePlaceholder')} />
+              <input id="register-app-executable" type="text" className={styles.formInput} value={path} readOnly placeholder={messages.RegisterApp.executablePlaceholder} />
               <button type="button" className={shared.btn} disabled={isSubmitting} onClick={() => {
                   void handlePickFile();
-                }}>{getMsg('RegisterApp.browse')}</button>
+                }}>{messages.RegisterApp.browse}</button>
             </div>
           </div>
           <label className={styles.formField}>
-            <span>{getMsg('RegisterApp.nameLabel')}</span>
+            <span>{messages.RegisterApp.nameLabel}</span>
             <input type="text" className={styles.formInput} value={name} onChange={(e) => {
                 nameEditGenerationRef.current += 1;
                 setName(e.target.value);
-              }} placeholder={getMsg('RegisterApp.namePlaceholder')} />
+              }} placeholder={messages.RegisterApp.namePlaceholder} />
           </label>
           <label className={styles.formField}>
-            <span>{getMsg('RegisterApp.descriptionLabel')}</span>
+            <span>{messages.RegisterApp.descriptionLabel}</span>
             <input type="text" className={styles.formInput} value={description} onChange={(e) => {
                 setDescription(e.target.value);
-              }} placeholder={getMsg('RegisterApp.descriptionPlaceholder')} />
+              }} placeholder={messages.RegisterApp.descriptionPlaceholder} />
           </label>
         </div>
         <div className={shared.modalActions}>
-          <button type="button" className={shared.btn} disabled={isSubmitting} onClick={closeDialog}>{getMsg('common.cancel')}</button>
+          <button type="button" className={shared.btn} disabled={isSubmitting} onClick={closeDialog}>{messages.common.cancel}</button>
           <button type="button" className={`${shared.btn} ${shared.primary}`} disabled={!canSubmit} onClick={() => {
               onConfirm(path, name.trim(), description);
-            }}>{getMsg('common.register')}</button>
+            }}>{messages.common.register}</button>
         </div>
       </div>
     </dialog>

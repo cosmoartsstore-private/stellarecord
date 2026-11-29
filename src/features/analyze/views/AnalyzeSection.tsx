@@ -1,4 +1,4 @@
-import { getMsg } from '../../../messages/getMsg';
+import { messages } from '../../../messages/ja';
 import { byteUnitBytes } from '../../../shared/constants';
 import { StellaIcon, stellaIconNames } from '../../../shared/components/Icons';
 import { formatStorageMeter } from '../../../shared/lib/storageFormat';
@@ -43,17 +43,17 @@ export function AnalyzeSection({ storageStatus, isAnalyzeRunning, analyzeProgres
   return (
     <div className={`${styles.root} ${shared.viewContainer}`}>
       <header className={styles.hero}>
-        <h1 className={styles.heroTitle}>{getMsg('AnalyzeSection.title')}</h1>
+        <h1 className={styles.heroTitle}>{messages.AnalyzeSection.title}</h1>
       </header>
 
       <section className={`${shared.card} ${styles.primaryCard}`}>
         <div className={styles.homeSectionHead}>
-          <h3 className={styles.sectionMiniTitle}>{getMsg('AnalyzeSection.storageHeading')}</h3>
+          <h3 className={styles.sectionMiniTitle}>{messages.AnalyzeSection.storageHeading}</h3>
         </div>
 
         <div className={styles.dbStorageCard}>
           <div className={styles.storageHeader}>
-            <div className={styles.storageTitle}>{getMsg('AnalyzeSection.archiveCapacity')}<button type="button" className={styles.btnRefreshStorage} onClick={onRefreshStorage} aria-label={getMsg('AnalyzeSection.refreshArchiveCapacity')}><StellaIcon name={stellaIconNames.refresh} /></button>
+            <div className={styles.storageTitle}>{messages.AnalyzeSection.archiveCapacity}<button type="button" className={styles.btnRefreshStorage} onClick={onRefreshStorage} aria-label={messages.AnalyzeSection.refreshArchiveCapacity}><StellaIcon name={stellaIconNames.refresh} /></button>
             </div>
             <div className={styles.storageStats}>
               {formatStorageMeter(storageStatus.current, isGbMeterPreferred)} /{' '}
@@ -61,7 +61,7 @@ export function AnalyzeSection({ storageStatus, isAnalyzeRunning, analyzeProgres
               {storageStatus.percent.toFixed(1)}%)
             </div>
           </div>
-          <div className={styles.storageTrack} role="progressbar" aria-label={getMsg('AnalyzeSection.archiveCapacity')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={storagePercent} aria-valuetext={getMsg('AnalyzeSection.capacityUsage', { percent: storageStatus.percent.toFixed(1) })}>
+          <div className={styles.storageTrack} role="progressbar" aria-label={messages.AnalyzeSection.archiveCapacity} aria-valuemin={0} aria-valuemax={100} aria-valuenow={storagePercent} aria-valuetext={messages.AnalyzeSection.capacityUsage({ percent: storageStatus.percent.toFixed(1) })}>
             <div
               className={`${styles.storageFill} ${storageStatus.percent > 90 ? styles.storageWarning : ''}`}
               // インライン width でアニメーションする進捗バーを制御する
@@ -74,21 +74,21 @@ export function AnalyzeSection({ storageStatus, isAnalyzeRunning, analyzeProgres
       <div className={shared.card}>
         <div className={styles.analyzeBlockHeader}>
           <div className={styles.analyzeBlockHeadCopy}>
-            <h3 className={styles.sectionMiniTitle}>{getMsg('AnalyzeSection.logsHeading')}</h3>
+            <h3 className={styles.sectionMiniTitle}>{messages.AnalyzeSection.logsHeading}</h3>
           </div>
-          <button type="button" className={`${shared.btn} ${shared.danger}`} onClick={onOpenCleanup}>{getMsg('AnalyzeSection.deleteSourceLogs')}</button>
+          <button type="button" className={`${shared.btn} ${shared.danger}`} onClick={onOpenCleanup}>{messages.AnalyzeSection.deleteSourceLogs}</button>
         </div>
 
         <div className={styles.syncGrid}>
           <div className={styles.syncCard}>
-            <h4>{getMsg('common.restore')}</h4>
-            <p>{getMsg('AnalyzeSection.restoreDescription')}</p>
-            <button type="button" className={`${shared.btn} ${shared.primary}`} style={{ width: '100%' }} onClick={onOpenEnhancedSync} disabled={isAnalyzeRunning}>{getMsg('AnalyzeSection.selectLogs')}</button>
+            <h4>{messages.common.restore}</h4>
+            <p>{messages.AnalyzeSection.restoreDescription}</p>
+            <button type="button" className={`${shared.btn} ${shared.primary}`} style={{ width: '100%' }} onClick={onOpenEnhancedSync} disabled={isAnalyzeRunning}>{messages.AnalyzeSection.selectLogs}</button>
           </div>
           <div className={styles.syncCard}>
-            <h4>{getMsg('common.logViewer')}</h4>
-            <p>{getMsg('AnalyzeSection.viewerDescription')}</p>
-            <button type="button" className={shared.btn} style={{ width: '100%' }} onClick={onOpenLogViewer}>{getMsg('AnalyzeSection.openLog')}</button>
+            <h4>{messages.common.logViewer}</h4>
+            <p>{messages.AnalyzeSection.viewerDescription}</p>
+            <button type="button" className={shared.btn} style={{ width: '100%' }} onClick={onOpenLogViewer}>{messages.AnalyzeSection.openLog}</button>
           </div>
         </div>
 
@@ -96,15 +96,15 @@ export function AnalyzeSection({ storageStatus, isAnalyzeRunning, analyzeProgres
         {isAnalyzeRunning && (
           <div className={styles.progressContainer}>
             <div className={styles.progressInfo}>
-              <span>{getMsg('AnalyzeSection.importing')}</span>
+              <span>{messages.AnalyzeSection.importing}</span>
               <span>{analyzeProgress}</span>
             </div>
-            <div className={styles.progressTrack} role="progressbar" aria-label={getMsg('AnalyzeSection.importProgress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={analyzePercent} aria-valuetext={analyzeProgress || getMsg('AnalyzeSection.progressPending')}>
+            <div className={styles.progressTrack} role="progressbar" aria-label={messages.AnalyzeSection.importProgress} aria-valuemin={0} aria-valuemax={100} aria-valuenow={analyzePercent} aria-valuetext={analyzeProgress || messages.AnalyzeSection.progressPending}>
               <div className={styles.progressFill} style={{ width: `${String(analyzePercent)}%` }} />
             </div>
             <div className={styles.progressStatusRow}>
               <p className={styles.sectionMiniCopy}>{analyzeStatus}</p>
-              <button type="button" className={styles.progressCancel} onClick={onCancelSync}>{getMsg('common.stop')}</button>
+              <button type="button" className={styles.progressCancel} onClick={onCancelSync}>{messages.common.stop}</button>
             </div>
           </div>
         )}

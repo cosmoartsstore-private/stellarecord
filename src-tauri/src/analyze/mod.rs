@@ -37,7 +37,7 @@ const CURRENT_PARSER_VERSION: i64 = 3;
 ///
 /// パーサー、コマンド、UI で同一テキストを再利用し、キャンセルを
 /// 汎用的なエラーではなく一貫した制御結果として扱う。
-pub const ANALYZE_CANCELED_MESSAGE: &str = message!("Analyze.constants.rollbackCancelled");
+pub const ANALYZE_CANCELED_MESSAGE: &str = crate::messages::analyze::CONSTANTS_ROLLBACK_CANCELLED;
 
 /// コンテキストラベルと元エラーから一貫した解析エラー文字列を生成する。
 ///
@@ -85,7 +85,7 @@ fn ensure_not_canceled(cancel_status: &AtomicBool) -> std::result::Result<(), St
 
 /// メインデータベースの外側transactionをロールバックする。
 fn rollback_outer_transaction(main_tx: Transaction<'_>, context: &str) -> std::result::Result<(), String> {
-    main_tx.rollback().map_err(|err| analyze_err(&format!(message!("Analyze.rollbackOuterTransaction.databaseRollbackFailed"), context = context), err))?;
+    main_tx.rollback().map_err(|err| analyze_err(&crate::messages::analyze::rollback_outer_transaction_database_rollback_failed(&context), err))?;
     Ok(())
 }
 
@@ -94,7 +94,7 @@ fn rollback_outer_transaction(main_tx: Transaction<'_>, context: &str) -> std::r
 /// 個別ファイルの解析失敗時に、そのファイルの変更のみを巻き戻す。
 /// 外側transactionは維持されるため、他ファイルの処理を続行できる。
 fn rollback_savepoint(mut main_sp: Savepoint<'_>, context: &str) -> std::result::Result<(), String> {
-    main_sp.rollback().map_err(|err| analyze_err(&format!(message!("Analyze.rollbackSavepoint.databaseSavepointRollbackFailed"), context = context), err))?;
+    main_sp.rollback().map_err(|err| analyze_err(&crate::messages::analyze::rollback_savepoint_database_savepoint_rollback_failed(&context), err))?;
     Ok(())
 }
 
@@ -119,7 +119,7 @@ fn collect_log_files(archive_store_dir: &Path) -> Vec<PathBuf> {
     let entries = match fs::read_dir(archive_store_dir) {
         Ok(entries) => entries,
         Err(err) => {
-            crate::utils::log_warn(&format!(message!("Analyze.collectLogFiles.directoryReadFailed"), archive_store_dir.display(), err));
+            crate::utils::log_warn(&crate::messages::analyze::collect_log_files_directory_read_failed(&archive_store_dir.display(), &err));
             return files;
         }
     };
@@ -127,7 +127,7 @@ fn collect_log_files(archive_store_dir: &Path) -> Vec<PathBuf> {
         let entry = match entry {
             Ok(entry) => entry,
             Err(err) => {
-                crate::utils::log_warn(&format!(message!("Analyze.collectLogFiles.entryReadFailed"), err = err));
+                crate::utils::log_warn(&crate::messages::analyze::collect_log_files_entry_read_failed(&err));
                 continue;
             }
         };
@@ -183,28 +183,28 @@ where
     F: FnOnce(&mut dyn Read) -> Result<T>,
 {
     if log_path.file_name().and_then(|value| value.to_str()).is_some_and(|value| value.ends_with(".tar.zst")) {
-        let file = fs::File::open(log_path).map_err(|err| analyze_sqlite_err(message!("Analyze.withLogContentReader.logOpenFailed"), err))?;
-        let decoder = zstd::stream::Decoder::new(file).map_err(|err| analyze_sqlite_err(message!("Analyze.withLogContentReader.logZstdFailed"), err))?;
+        let file = fs::File::open(log_path).map_err(|err| analyze_sqlite_err(crate::messages::analyze::WITH_LOG_CONTENT_READER_LOG_OPEN_FAILED, err))?;
+        let decoder = zstd::stream::Decoder::new(file).map_err(|err| analyze_sqlite_err(crate::messages::analyze::WITH_LOG_CONTENT_READER_LOG_ZSTD_FAILED, err))?;
         let mut archive = tar::Archive::new(decoder);
-        let mut entries = archive.entries().map_err(|err| analyze_sqlite_err(message!("Analyze.withLogContentReader.logEntryEntryListReadFailed"), err))?;
+        let mut entries = archive.entries().map_err(|err| analyze_sqlite_err(crate::messages::analyze::WITH_LOG_CONTENT_READER_LOG_ENTRY_ENTRY_LIST_READ_FAILED, err))?;
         let Some(entry) = entries.next() else {
-            return Err(rusqlite::Error::InvalidParameterName(message!("Analyze.withLogContentReader.logMissing").to_string()));
+            return Err(rusqlite::Error::InvalidParameterName(crate::messages::analyze::WITH_LOG_CONTENT_READER_LOG_MISSING.to_string()));
         };
-        let entry = entry.map_err(|err| analyze_sqlite_err(message!("Analyze.withLogContentReader.logEntryReadFailed"), err))?;
+        let entry = entry.map_err(|err| analyze_sqlite_err(crate::messages::analyze::WITH_LOG_CONTENT_READER_LOG_ENTRY_READ_FAILED, err))?;
         if !entry.header().entry_type().is_file() {
-            return Err(rusqlite::Error::InvalidParameterName(message!("Analyze.withLogContentReader.logMissing").to_string()));
+            return Err(rusqlite::Error::InvalidParameterName(crate::messages::analyze::WITH_LOG_CONTENT_READER_LOG_MISSING.to_string()));
         }
-        let declared_size = entry.header().size().map_err(|err| analyze_sqlite_err(message!("Analyze.withLogContentReader.logEntryReadFailed"), err))?;
+        let declared_size = entry.header().size().map_err(|err| analyze_sqlite_err(crate::messages::analyze::WITH_LOG_CONTENT_READER_LOG_ENTRY_READ_FAILED, err))?;
         // tar の本文リーダーは宣言サイズより早い EOF を返すことがあるため、消費量も検証する。
         let mut content = entry.take(declared_size);
         let result = callback(&mut content)?;
         if content.limit() != 0 {
-            return Err(rusqlite::Error::InvalidParameterName(message!("Analyze.withLogContentReader.logIncomplete").to_string()));
+            return Err(rusqlite::Error::InvalidParameterName(crate::messages::analyze::WITH_LOG_CONTENT_READER_LOG_INCOMPLETE.to_string()));
         }
         return Ok(result);
     }
 
-    let mut file = crate::utils::open_file_shared_read(log_path).map_err(|err| analyze_sqlite_err(message!("Analyze.withLogContentReader.logFileOpenFailed"), err))?;
+    let mut file = crate::utils::open_file_shared_read(log_path).map_err(|err| analyze_sqlite_err(crate::messages::analyze::WITH_LOG_CONTENT_READER_LOG_FILE_OPEN_FAILED, err))?;
 
     callback(&mut file)
 }
@@ -220,15 +220,15 @@ fn fingerprint_log_content(log_path: &Path, cancel_status: &AtomicBool) -> Resul
             if cancel_status.load(Ordering::SeqCst) {
                 return Err(analyze_cancel_sqlite_err());
             }
-            let bytes_read = reader.read(&mut buffer).map_err(|err| analyze_sqlite_err(message!("Analyze.fingerprintLogContent.logReadFailed"), err))?;
+            let bytes_read = reader.read(&mut buffer).map_err(|err| analyze_sqlite_err(crate::messages::analyze::FINGERPRINT_LOG_CONTENT_LOG_READ_FAILED, err))?;
             if bytes_read == 0 {
                 break;
             }
             hasher.update(&buffer[..bytes_read]);
-            content_size = content_size.checked_add(bytes_read as u64).ok_or_else(|| rusqlite::Error::InvalidParameterName(message!("Analyze.fingerprintLogContent.logLimitExceeded").to_string()))?;
+            content_size = content_size.checked_add(bytes_read as u64).ok_or_else(|| rusqlite::Error::InvalidParameterName(crate::messages::analyze::FINGERPRINT_LOG_CONTENT_LOG_LIMIT_EXCEEDED.to_string()))?;
         }
 
-        let content_size = i64::try_from(content_size).map_err(|_| rusqlite::Error::InvalidParameterName(message!("Analyze.fingerprintLogContent.logLimitExceeded").to_string()))?;
+        let content_size = i64::try_from(content_size).map_err(|_| rusqlite::Error::InvalidParameterName(crate::messages::analyze::FINGERPRINT_LOG_CONTENT_LOG_LIMIT_EXCEEDED.to_string()))?;
         Ok(LogFingerprint { sha256: hasher.finalize().into(), content_size })
     })
 }
@@ -447,25 +447,25 @@ pub fn run_diff_import<F>(main_db_path: &Path, archive_store_dir: &Path, cancel_
 where
     F: FnMut(String, String),
 {
-    let mut main_conn = Connection::open(main_db_path).map_err(|e| analyze_err(&format!(message!("Analyze.runDiffImport.databaseOpenFailed"), main_db_path.display()), e))?;
+    let mut main_conn = Connection::open(main_db_path).map_err(|e| analyze_err(&crate::messages::analyze::run_diff_import_database_open_failed(&main_db_path.display()), e))?;
 
-    init_main_db(&main_conn).map_err(|e| analyze_err(message!("Analyze.runDiffImport.databaseFailed"), e))?;
+    init_main_db(&main_conn).map_err(|e| analyze_err(crate::messages::analyze::RUN_DIFF_IMPORT_DATABASE_FAILED, e))?;
 
     let log_files = collect_log_files(archive_store_dir);
     if log_files.is_empty() {
-        progress_callback(message!("Analyze.runDiffImport.logText").to_string(), "0/0".to_string());
+        progress_callback(crate::messages::analyze::RUN_DIFF_IMPORT_LOG_TEXT.to_string(), "0/0".to_string());
         return Ok(DiffImportSummary { total_count: 0, failed_filenames: Vec::new() });
     }
 
-    progress_callback(format!(message!("Analyze.runDiffImport.logCount"), log_files.len()), format!("0/{}", log_files.len()));
+    progress_callback(crate::messages::analyze::run_diff_import_log_count(&log_files.len()), format!("0/{}", log_files.len()));
 
-    let mut main_tx = main_conn.transaction().map_err(|e| analyze_err(message!("Analyze.runDiffImport.databaseTransactionBeginFailed"), e))?;
+    let mut main_tx = main_conn.transaction().map_err(|e| analyze_err(crate::messages::analyze::RUN_DIFF_IMPORT_DATABASE_TRANSACTION_BEGIN_FAILED, e))?;
 
     let total = log_files.len();
     let mut failed_filenames = Vec::new();
     for (idx, log_path) in log_files.iter().enumerate() {
         if let Err(err) = ensure_not_canceled(cancel_status) {
-            rollback_outer_transaction(main_tx, message!("Analyze.runDiffImport.cancelled"))?;
+            rollback_outer_transaction(main_tx, crate::messages::analyze::RUN_DIFF_IMPORT_CANCELLED)?;
             return Err(err);
         }
 
@@ -473,46 +473,46 @@ where
             continue;
         };
 
-        progress_callback(format!(message!("Analyze.runDiffImport.text"), filename = filename), format_progress_fraction(idx, total));
+        progress_callback(crate::messages::analyze::run_diff_import_text(&filename), format_progress_fraction(idx, total));
 
-        let main_sp = main_tx.savepoint().map_err(|e| analyze_err(message!("Analyze.runDiffImport.databaseSavepointBeginFailed"), e))?;
+        let main_sp = main_tx.savepoint().map_err(|e| analyze_err(crate::messages::analyze::RUN_DIFF_IMPORT_DATABASE_SAVEPOINT_BEGIN_FAILED, e))?;
 
         match import_log_in_savepoint(&main_sp, log_path, &filename, cancel_status, &mut progress_callback) {
             Ok(outcome) => {
-                main_sp.commit().map_err(|e| analyze_err(message!("Analyze.runDiffImport.databaseSavepointCommitFailed"), e))?;
+                main_sp.commit().map_err(|e| analyze_err(crate::messages::analyze::RUN_DIFF_IMPORT_DATABASE_SAVEPOINT_COMMIT_FAILED, e))?;
                 let status = match outcome {
-                    ImportOutcome::Unchanged => format!(message!("Analyze.runDiffImport.unchangedLogSkipped"), filename = filename),
-                    ImportOutcome::Imported => format!(message!("Analyze.runDiffImport.completed"), filename = filename),
+                    ImportOutcome::Unchanged => crate::messages::analyze::run_diff_import_unchanged_log_skipped(&filename),
+                    ImportOutcome::Imported => crate::messages::analyze::run_diff_import_completed(&filename),
                 };
                 progress_callback(status, format_progress_fraction(idx + 1, total));
             }
             Err(err) if is_analyze_canceled_sqlite_err(&err) => {
-                rollback_savepoint(main_sp, message!("Analyze.runDiffImport.cancelled"))?;
-                rollback_outer_transaction(main_tx, message!("Analyze.runDiffImport.cancelled"))?;
+                rollback_savepoint(main_sp, crate::messages::analyze::RUN_DIFF_IMPORT_CANCELLED)?;
+                rollback_outer_transaction(main_tx, crate::messages::analyze::RUN_DIFF_IMPORT_CANCELLED)?;
                 return Err(ANALYZE_CANCELED_MESSAGE.to_string());
             }
             Err(err) => {
-                rollback_savepoint(main_sp, message!("Analyze.runDiffImport.fileRollbackText"))?;
-                crate::utils::log_err(&format!(message!("Analyze.runDiffImport.logImportError"), err = err, filename = filename));
+                rollback_savepoint(main_sp, crate::messages::analyze::RUN_DIFF_IMPORT_FILE_ROLLBACK_TEXT)?;
+                crate::utils::log_err(&crate::messages::analyze::run_diff_import_log_import_error(&filename, &err));
                 failed_filenames.push(filename);
             }
         }
     }
 
     if let Err(err) = ensure_not_canceled(cancel_status) {
-        rollback_outer_transaction(main_tx, message!("Analyze.runDiffImport.cancelled"))?;
+        rollback_outer_transaction(main_tx, crate::messages::analyze::RUN_DIFF_IMPORT_CANCELLED)?;
         return Err(err);
     }
 
-    main_tx.commit().map_err(|e| analyze_err(message!("Analyze.runDiffImport.databaseCommitFailed"), e))?;
+    main_tx.commit().map_err(|e| analyze_err(crate::messages::analyze::RUN_DIFF_IMPORT_DATABASE_COMMIT_FAILED, e))?;
 
     if !failed_filenames.is_empty() {
         let failed_count = failed_filenames.len();
-        progress_callback(format!(message!("Analyze.runDiffImport.saveFailed"), failed_count = failed_count), format_progress_fraction(total - failed_count, total));
+        progress_callback(crate::messages::analyze::run_diff_import_save_failed(&failed_count), format_progress_fraction(total - failed_count, total));
         return Ok(DiffImportSummary { total_count: total, failed_filenames });
     }
 
-    progress_callback(message!("Analyze.runDiffImport.processingCompleted").to_string(), format_progress_fraction(total, total));
+    progress_callback(crate::messages::analyze::RUN_DIFF_IMPORT_PROCESSING_COMPLETED.to_string(), format_progress_fraction(total, total));
     Ok(DiffImportSummary { total_count: total, failed_filenames })
 }
 
@@ -599,7 +599,7 @@ where
     )?;
     let session_id: i64 = main_tx.query_row("SELECT id FROM sessions WHERE log_name = ?1", params![filename], |row| row.get(0))?;
 
-    progress_callback(message!("Analyze.parseAndImportReader.started").to_string(), String::new());
+    progress_callback(crate::messages::analyze::PARSE_AND_IMPORT_READER_STARTED.to_string(), String::new());
 
     let mut line_count = 0;
     let mut invalid_utf8_line_count = 0;
@@ -610,7 +610,7 @@ where
         }
 
         line_buffer.clear();
-        let bytes_read = reader.read_until(b'\n', &mut line_buffer).map_err(|err| analyze_sqlite_err(message!("Analyze.parseAndImportReader.logReadFailed"), err))?;
+        let bytes_read = reader.read_until(b'\n', &mut line_buffer).map_err(|err| analyze_sqlite_err(crate::messages::analyze::PARSE_AND_IMPORT_READER_LOG_READ_FAILED, err))?;
         if bytes_read == 0 {
             break;
         }
@@ -621,7 +621,7 @@ where
         line_count += 1;
 
         if line_count % 5000 == 0 {
-            progress_callback(format!(message!("Analyze.parseAndImportReader.text"), line_count = line_count), String::new());
+            progress_callback(crate::messages::analyze::parse_and_import_reader_text(&line_count), String::new());
         }
 
         // --- 複数行通知の継続行 ---
@@ -652,7 +652,7 @@ where
                 }
                 end_time = Some(formatted);
             } else {
-                crate::utils::log_warn(&format!(message!("Analyze.parseAndImportReader.timestampText"), filename = filename, ts_str = ts_str));
+                crate::utils::log_warn(&crate::messages::analyze::parse_and_import_reader_timestamp_text(&filename, &ts_str));
             }
         }
         let ts_str = current_ts.map(|t| t.format("%Y-%m-%d %H:%M:%S").to_string()).unwrap_or_default();
@@ -877,10 +877,10 @@ where
         }
     }
     if invalid_utf8_line_count > 0 {
-        crate::utils::log_warn(&format!(message!("Analyze.parseAndImportReader.invalidUtf8Replaced"), filename = filename, invalid_utf8_line_count = invalid_utf8_line_count));
+        crate::utils::log_warn(&crate::messages::analyze::parse_and_import_reader_invalid_utf8_replaced(&filename, &invalid_utf8_line_count));
     }
 
-    progress_callback(message!("Analyze.parseAndImportReader.committing").to_string(), String::new());
+    progress_callback(crate::messages::analyze::PARSE_AND_IMPORT_READER_COMMITTING.to_string(), String::new());
 
     if let Some(visit_id) = current_visit_id {
         let last_ts = current_ts.map(|t| t.format("%Y-%m-%d %H:%M:%S").to_string()).unwrap_or_default();
@@ -933,60 +933,60 @@ pub fn run_enhanced_import_batch<F>(main_db_path: &Path, target_paths: &[PathBuf
 where
     F: FnMut(String, String),
 {
-    let mut main_conn = Connection::open(main_db_path).map_err(|e| analyze_err(&format!(message!("Analyze.runEnhancedImportBatch.databaseOpenFailed"), main_db_path.display()), e))?;
+    let mut main_conn = Connection::open(main_db_path).map_err(|e| analyze_err(&crate::messages::analyze::run_enhanced_import_batch_database_open_failed(&main_db_path.display()), e))?;
 
-    init_main_db(&main_conn).map_err(|e| analyze_err(message!("Analyze.runEnhancedImportBatch.databaseFailed"), e))?;
+    init_main_db(&main_conn).map_err(|e| analyze_err(crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_DATABASE_FAILED, e))?;
 
     if target_paths.is_empty() {
-        progress_callback(message!("Analyze.runEnhancedImportBatch.logText").to_string(), "0/0".to_string());
+        progress_callback(crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_LOG_TEXT.to_string(), "0/0".to_string());
         return Ok(());
     }
 
-    let mut main_tx = main_conn.transaction().map_err(|e| analyze_err(message!("Analyze.runEnhancedImportBatch.databaseTransactionBeginFailed"), e))?;
+    let mut main_tx = main_conn.transaction().map_err(|e| analyze_err(crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_DATABASE_TRANSACTION_BEGIN_FAILED, e))?;
 
     let total = target_paths.len();
     for (index, target_path) in target_paths.iter().enumerate() {
         if let Err(err) = ensure_not_canceled(cancel_status) {
-            rollback_outer_transaction(main_tx, message!("Analyze.runEnhancedImportBatch.cancelled"))?;
+            rollback_outer_transaction(main_tx, crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_CANCELLED)?;
             return Err(err);
         }
 
-        let filename = source_name_for_archive(target_path).ok_or_else(|| message!("Analyze.runEnhancedImportBatch.fileFailed").to_string())?;
+        let filename = source_name_for_archive(target_path).ok_or_else(|| crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_FILE_FAILED.to_string())?;
 
-        progress_callback(format!(message!("Analyze.runEnhancedImportBatch.text"), filename = filename), format_progress_fraction(index + 1, total));
+        progress_callback(crate::messages::analyze::run_enhanced_import_batch_text(&filename), format_progress_fraction(index + 1, total));
 
-        let main_sp = main_tx.savepoint().map_err(|e| analyze_err(message!("Analyze.runEnhancedImportBatch.databaseSavepointBeginFailed"), e))?;
+        let main_sp = main_tx.savepoint().map_err(|e| analyze_err(crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_DATABASE_SAVEPOINT_BEGIN_FAILED, e))?;
 
         match import_log_in_savepoint(&main_sp, target_path, &filename, cancel_status, &mut progress_callback) {
             Ok(outcome) => {
-                main_sp.commit().map_err(|e| analyze_err(message!("Analyze.runEnhancedImportBatch.databaseSavepointCommitFailed"), e))?;
+                main_sp.commit().map_err(|e| analyze_err(crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_DATABASE_SAVEPOINT_COMMIT_FAILED, e))?;
                 let status = match outcome {
-                    ImportOutcome::Unchanged => format!(message!("Analyze.runEnhancedImportBatch.unchangedLogSkipped"), filename = filename),
-                    ImportOutcome::Imported => format!(message!("Analyze.runEnhancedImportBatch.completed"), filename = filename),
+                    ImportOutcome::Unchanged => crate::messages::analyze::run_enhanced_import_batch_unchanged_log_skipped(&filename),
+                    ImportOutcome::Imported => crate::messages::analyze::run_enhanced_import_batch_completed(&filename),
                 };
                 progress_callback(status, format_progress_fraction(index + 1, total));
             }
             Err(err) if is_analyze_canceled_sqlite_err(&err) => {
-                rollback_savepoint(main_sp, message!("Analyze.runEnhancedImportBatch.cancelled"))?;
-                rollback_outer_transaction(main_tx, message!("Analyze.runEnhancedImportBatch.cancelled"))?;
+                rollback_savepoint(main_sp, crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_CANCELLED)?;
+                rollback_outer_transaction(main_tx, crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_CANCELLED)?;
                 return Err(ANALYZE_CANCELED_MESSAGE.to_string());
             }
             Err(err) => {
-                rollback_savepoint(main_sp, message!("Analyze.runEnhancedImportBatch.logRollbackText"))?;
-                rollback_outer_transaction(main_tx, message!("Analyze.runEnhancedImportBatch.parseErrorContext"))?;
-                return Err(analyze_err(message!("Analyze.runEnhancedImportBatch.logImportFailed"), err));
+                rollback_savepoint(main_sp, crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_LOG_ROLLBACK_TEXT)?;
+                rollback_outer_transaction(main_tx, crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_PARSE_ERROR_CONTEXT)?;
+                return Err(analyze_err(crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_LOG_IMPORT_FAILED, err));
             }
         }
     }
 
     if let Err(err) = ensure_not_canceled(cancel_status) {
-        rollback_outer_transaction(main_tx, message!("Analyze.runEnhancedImportBatch.cancelled"))?;
+        rollback_outer_transaction(main_tx, crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_CANCELLED)?;
         return Err(err);
     }
 
-    main_tx.commit().map_err(|e| analyze_err(message!("Analyze.runEnhancedImportBatch.databaseCommitFailed"), e))?;
+    main_tx.commit().map_err(|e| analyze_err(crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_DATABASE_COMMIT_FAILED, e))?;
 
-    progress_callback(message!("Analyze.runEnhancedImportBatch.completedStatus").to_string(), format!("{total}/{total}"));
+    progress_callback(crate::messages::analyze::RUN_ENHANCED_IMPORT_BATCH_COMPLETED_STATUS.to_string(), format!("{total}/{total}"));
     Ok(())
 }
 

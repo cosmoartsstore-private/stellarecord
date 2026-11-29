@@ -214,7 +214,7 @@ fn validate_current_schema(conn: &Connection) -> Result<()> {
             continue;
         }
         if table_layout(conn, &table)? != table_layout(&reference, &table)? {
-            return Err(rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_SCHEMA), Some(format!(message!("Analyze.Db.validateCurrentSchema.incompatible"), table = table))));
+            return Err(rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_SCHEMA), Some(crate::messages::analyze::db_validate_current_schema_incompatible(&table))));
         }
     }
     Ok(())
@@ -233,7 +233,7 @@ pub fn init_main_db(conn: &Connection) -> Result<()> {
     conn.execute_batch("SAVEPOINT initialize_main_db;")?;
     if let Err(error) = conn.execute_batch(MAIN_SCHEMA).and_then(|()| conn.execute_batch(MAIN_VIEWS)) {
         if let Err(rollback_error) = conn.execute_batch("ROLLBACK TO initialize_main_db; RELEASE initialize_main_db;") {
-            return Err(rusqlite::Error::InvalidParameterName(format!(message!("Analyze.Db.initMainDb.restoreFailed"), error = error, rollback_error = rollback_error)));
+            return Err(rusqlite::Error::InvalidParameterName(crate::messages::analyze::db_init_main_db_restore_failed(&error, &rollback_error)));
         }
         return Err(error);
     }

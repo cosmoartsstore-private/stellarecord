@@ -36,7 +36,7 @@ pub fn command_err<E: std::fmt::Display>(context: &str, err: E) -> String {
 /// # 戻り値
 /// コンテキスト付きエラー文字列。
 pub fn command_open_err<E: std::fmt::Display>(path: &std::path::Path, err: E) -> String {
-    command_err(&format!(message!("Utils.commandOpenErr.openFailed"), path.display()), err)
+    command_err(&crate::messages::utils::command_open_err_open_failed(&path.display()), err)
 }
 
 /// 読み取り失敗時のエラーメッセージを整形する。
@@ -48,7 +48,7 @@ pub fn command_open_err<E: std::fmt::Display>(path: &std::path::Path, err: E) ->
 /// # 戻り値
 /// コンテキスト付きエラー文字列。
 pub fn command_read_err<E: std::fmt::Display>(path: &std::path::Path, err: E) -> String {
-    command_err(&format!(message!("Utils.commandReadErr.readFailed"), path.display()), err)
+    command_err(&crate::messages::utils::command_read_err_read_failed(&path.display()), err)
 }
 
 /// 作成失敗時のエラーメッセージを整形する。
@@ -60,7 +60,7 @@ pub fn command_read_err<E: std::fmt::Display>(path: &std::path::Path, err: E) ->
 /// # 戻り値
 /// コンテキスト付きエラー文字列。
 pub fn command_create_err<E: std::fmt::Display>(path: &std::path::Path, err: E) -> String {
-    command_err(&format!(message!("Utils.commandCreateErr.createFailed"), path.display()), err)
+    command_err(&crate::messages::utils::command_create_err_create_failed(&path.display()), err)
 }
 
 /// 削除失敗時のエラーメッセージを整形する。
@@ -72,7 +72,7 @@ pub fn command_create_err<E: std::fmt::Display>(path: &std::path::Path, err: E) 
 /// # 戻り値
 /// コンテキスト付きエラー文字列。
 pub fn command_remove_err<E: std::fmt::Display>(path: &std::path::Path, err: E) -> String {
-    command_err(&format!(message!("Utils.commandRemoveErr.deleteFailed"), path.display()), err)
+    command_err(&crate::messages::utils::command_remove_err_delete_failed(&path.display()), err)
 }
 
 /// SQL に補間する識別子として安全な ASCII 英数字と `_` のみを許可する。
@@ -130,7 +130,7 @@ pub fn get_component_install_dir(component_name: &str) -> Option<PathBuf> {
         Err(err) => {
             // log_warn は append_log → get_stellarecord_data_dir → get_stellarecord_install_dir
             // を経由するため、ここで使うと無限再帰になる。stderr へ直接出力する。
-            eprintln!(message!("Utils.getComponentInstallDir.registryOpenFailed"), err = err, key_path = key_path);
+            eprintln!("{}", crate::messages::utils::get_component_install_dir_registry_open_failed(&key_path, &err));
             return None;
         }
     };
@@ -138,14 +138,14 @@ pub fn get_component_install_dir(component_name: &str) -> Option<PathBuf> {
     let path: String = match key.get_value(INSTALL_LOCATION_VALUE) {
         Ok(path) => path,
         Err(err) => {
-            eprintln!(message!("Utils.getComponentInstallDir.registryReadFailed"), err = err, key_path = key_path);
+            eprintln!("{}", crate::messages::utils::get_component_install_dir_registry_read_failed(&key_path, &err));
             return None;
         }
     };
 
     let install_dir = PathBuf::from(path);
     if !install_dir.exists() {
-        eprintln!(message!("Utils.getComponentInstallDir.missing"), install_dir.display());
+        eprintln!("{}", crate::messages::utils::get_component_install_dir_missing(&install_dir.display()));
         return None;
     }
 
@@ -169,7 +169,7 @@ pub fn get_stellarecord_data_dir(category: &str) -> Option<PathBuf> {
         if let Err(err) = fs::create_dir_all(&dir) {
             // log_warn は append_log → get_stellarecord_data_dir を経由するため、
             // ここで使うと無限再帰になる。stderr へ直接出力する。
-            eprintln!(message!("Utils.getStellarecordDataDir.directoryCreateFailed"), dir.display(), err);
+            eprintln!("{}", crate::messages::utils::get_stellarecord_data_dir_directory_create_failed(&dir.display(), &err));
             return None;
         }
     }
@@ -194,7 +194,7 @@ pub fn get_polaris_install_dir() -> Option<PathBuf> {
 /// ログ行を書き込めたかどうかを表す I/O 結果。
 fn append_log(level: &str, msg: &str) -> io::Result<()> {
     let Some(log_dir) = get_stellarecord_data_dir(LOG_DIRECTORY) else {
-        return Err(io::Error::new(io::ErrorKind::NotFound, message!("Utils.appendLog.missing")));
+        return Err(io::Error::new(io::ErrorKind::NotFound, crate::messages::utils::APPEND_LOG_MISSING));
     };
     append_log_to(&log_dir, level, msg)
 }
@@ -220,7 +220,7 @@ fn append_log_to(log_dir: &std::path::Path, level: &str, msg: &str) -> io::Resul
 fn log_msg(level: &str, msg: &str) {
     if let Err(err) = append_log(level, msg) {
         // 意図的: ファイルロガー自体が壊れたときだけ、stderr を最後の退避先として使う。
-        eprintln!(message!("Utils.logMsg.logFailed"), err = err, level = level, msg = msg);
+        eprintln!("{}", crate::messages::utils::log_msg_log_failed(&level, &msg, &err));
     }
 }
 
@@ -251,7 +251,7 @@ pub fn log_err(msg: &str) {
 /// * `payload` - シリアライズ可能なイベントペイロード。
 pub fn emit_event_warn<T: serde::Serialize + Clone>(app: &AppHandle, event_name: &str, payload: T) {
     if let Err(err) = app.emit(event_name, payload) {
-        log_warn(&format!(message!("Utils.emitEventWarn.eventFailed"), err = err, event_name = event_name));
+        log_warn(&crate::messages::utils::emit_event_warn_event_failed(&event_name, &err));
     }
 }
 

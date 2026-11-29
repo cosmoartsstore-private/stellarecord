@@ -1,4 +1,4 @@
-import { getMsg } from '../../../messages/getMsg';
+import { messages } from '../../../messages/ja';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { UnlistenFn } from '@tauri-apps/api/event';
 import type { StorageStatus } from '../models/types';
@@ -78,9 +78,9 @@ export function useAnalyzeState(addToast: AddToast) {
   const handleCancelSync = useCallback(async () => {
     try {
       await cancelAnalyze();
-      addToast(getMsg('AnalyzeState.cancelRequested'));
+      addToast(messages.AnalyzeState.cancelRequested);
     } catch (error) {
-      addErrorToast(addToast, getMsg('Operations.cancelAnalyze'), getMsg('AnalyzeState.cancelRequestFailed'), error);
+      addErrorToast(addToast, messages.Operations.cancelAnalyze, messages.AnalyzeState.cancelRequestFailed, error);
     }
   }, [addToast]);
 

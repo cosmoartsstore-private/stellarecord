@@ -122,13 +122,13 @@ archive と DB の明示保存先は registry の `ArchivePath` / `DbPath` を�
 ├─ src/
 │  ├─ app/                    画面ルート・初回確認・modal統括
 │  ├─ features/               analyze / archive / database / registry / settings
-│  ├─ messages/               画面文言リソース（messages.ja.properties / getMsg.ts）
+│  ├─ messages/               画面文言の型付き定義（ja.ts）
 │  └─ shared/                 共通UI・hook・型・書式
 ├─ src-tauri/
 │  ├─ src/lib.rs              Tauri起動・IPC登録
 │  ├─ src/commands/           IPC・filesystem・設定・ランチャー
 │  ├─ src/analyze/            parser・friendship・schema・取込
-│  ├─ messages/               Rust側文言リソース（build時埋込）
+│  ├─ src/messages.rs         Rust側文言の型付き定義
 │  └─ windows/                NSIS template・hook
 ├─ Cargo.toml / Cargo.lock   Rust workspaceと依存
 ├─ package.json              Frontend・Tauri・検証command

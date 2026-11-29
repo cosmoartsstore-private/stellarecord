@@ -23,7 +23,7 @@ fn compile_regex(pattern: &str, name: &str) -> Regex {
     match Regex::new(pattern) {
         Ok(regex) => regex,
         Err(err) => {
-            panic!(message!("Analyze.Parser.compileRegex.text"), err = err, name = name);
+            panic!("{}", crate::messages::analyze::parser_compile_regex_text(&name, &err));
         }
     }
 }
